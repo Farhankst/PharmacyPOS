@@ -1,0 +1,34 @@
+@page "/Account/Roles"
+@attribute [Authorize(Roles = AppRoles.Admin)]
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@inject RoleManager<IdentityRole> RoleManager
+<PageTitle>Roles &amp; Permissions</PageTitle>
+<h1>Roles &amp; Permissions</h1>
+<a class="btn btn-primary mb-3" href="/Account/Roles/Create">Create Role</a>
+<table class="table table-bordered">
+<thead><tr><th>Role</th><th>Product Permissions</th><th>Action</th></tr></thead>
+<tbody>
+@foreach (var row in rows)
+{
+    <tr><td>@row.Name</td><td>@row.Permissions</td><td>
+    @if (row.Protected) { <span>Protected</span> }
+    else { <a class="btn btn-sm btn-outline-primary" href="@($"/Account/Roles/Edit/{row.Id}")">Manage</a> }
+    </td></tr>
+}
+</tbody>
+</table>
+@code {
+    private readonly List<RoleRow> rows = new();
+    protected override async Task OnInitializedAsync()
+    {
+        foreach (var role in await RoleManager.Roles.OrderBy(r => r.Name).ToListAsync())
+        {
+            var admin = role.NormalizedName == "ADMIN";
+            var claims = await RoleManager.GetClaimsAsync(role);
+            rows.Add(new(role.Id, role.Name, admin ? "All (protected)" :
+                string.Join(", ", claims.Where(c => c.Type == AccessPolicies.ClaimType).Select(c => c.Value)), admin));
+        }
+    }
+    private record RoleRow(string Id, string? Name, string Permissions, bool Protected);
+}

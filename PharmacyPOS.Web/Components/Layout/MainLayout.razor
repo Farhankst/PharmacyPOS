@@ -8,11 +8,12 @@
                 <AuthorizeView Policy="@AccessPolicies.ProductRead" Context="productReader">
                     <a href="/products">Products</a>
                 </AuthorizeView>
-                <AuthorizeView Policy="@AccessPolicies.ProductWrite" Context="productWriter">
+                <AuthorizeView Policy="@AccessPolicies.ProductCreate" Context="productWriter">
                     <a href="/products/create">Create Product</a>
                 </AuthorizeView>
                 <AuthorizeView Roles="@AppRoles.Admin" Context="admin">
                     <a href="/Account/Users">Users</a>
+                    <a href="/Account/Roles">Roles &amp; Permissions</a>
                 </AuthorizeView>
                 <a href="/Account/Manage">My Account</a>
                 <form action="/Account/Logout" method="post" data-enhance="false" class="ms-auto">

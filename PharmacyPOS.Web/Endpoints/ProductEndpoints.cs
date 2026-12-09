@@ -52,7 +52,7 @@ public static class ProductEndpoints
             {
                 return Results.Conflict(ex.Message);
             }
-        }).RequireAuthorization(AccessPolicies.ProductWrite);
+        }).RequireAuthorization(AccessPolicies.ProductEdit);
 
         // Create Product
         group.MapPost("/", async (
@@ -65,6 +65,6 @@ public static class ProductEndpoints
                 $"/api/products/{product.Id}",
                 product
             );
-        }).RequireAuthorization(AccessPolicies.ProductWrite);
+        }).RequireAuthorization(AccessPolicies.ProductCreate);
     }
 }

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using PharmacyPOS.Application.Interfaces;
@@ -67,10 +68,12 @@ builder.Services.ConfigureApplicationCookie(options =>
 });
 builder.Services.AddAuthorization(options =>
 {
-    options.AddPolicy(AccessPolicies.ProductRead, policy => policy.RequireRole(AppRoles.Admin, AppRoles.Manager, AppRoles.Cashier));
-    options.AddPolicy(AccessPolicies.ProductWrite, policy => policy.RequireRole(AppRoles.Admin, AppRoles.Manager));
+    foreach (var permission in AccessPolicies.ProductPermissions)
+        options.AddPolicy(permission, policy => policy.RequireAuthenticatedUser()
+            .AddRequirements(new PermissionRequirement(permission)));
 });
 
+builder.Services.AddSingleton<IAuthorizationHandler, PermissionAuthorization>();
 builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<AuthorizedProductService>();
 

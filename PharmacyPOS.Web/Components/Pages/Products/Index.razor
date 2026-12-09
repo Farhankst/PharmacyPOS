@@ -36,7 +36,7 @@ else
                     <td>@item.Code</td>
                     <td>@item.Name</td>
                     <td>@item.UnitPrice</td>
-                    <td><AuthorizeView Policy="@AccessPolicies.ProductWrite"><a class="btn btn-primary btn-sm" href="@($"/products/edit/{item.Id}")">Edit</a></AuthorizeView></td>
+                    <td><AuthorizeView Policy="@AccessPolicies.ProductEdit"><a class="btn btn-primary btn-sm" href="@($"/products/edit/{item.Id}")">Edit</a></AuthorizeView></td>
                 </tr>
             }
         </tbody>

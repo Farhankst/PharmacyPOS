@@ -13,5 +13,9 @@ public static class AppRoles
 public static class AccessPolicies
 {
     public const string ProductRead = "ProductRead";
-    public const string ProductWrite = "ProductWrite";
+    public const string ProductCreate = "Product.Create";
+    public const string ProductEdit = "Product.Edit";
+    public const string ClaimType = "pharmacy.permission";
+    public static IReadOnlyList<string> ProductPermissions { get; } =
+        Array.AsReadOnly(new[] { ProductRead, ProductCreate, ProductEdit });
 }

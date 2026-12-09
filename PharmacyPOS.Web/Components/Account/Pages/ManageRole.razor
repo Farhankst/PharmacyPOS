@@ -1,0 +1,113 @@
+@page "/Account/Roles/Create"
+@page "/Account/Roles/Edit/{Id}"
+@attribute [Authorize(Roles = AppRoles.Admin)]
+@using System.ComponentModel.DataAnnotations
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@using PharmacyPOS.Web.Data
+@inject RoleManager<IdentityRole> RoleManager
+@inject UserManager<ApplicationUser> UserManager
+@inject ApplicationDbContext Db
+@inject NavigationManager Navigation
+<PageTitle>Manage Role</PageTitle>
+<h1>@(Id == null ? "Create Role" : "Manage Role")</h1>
+@if (error != null) { <div class="alert alert-danger">@error</div> }
+@if (allowed && Input != null)
+{
+    <EditForm Model="Input" FormName="manage-role" method="post" OnValidSubmit="Save">
+        <DataAnnotationsValidator /><ValidationSummary />
+        <div class="mb-3"><label for="name">Role Name</label><InputText id="name" class="form-control" @bind-Value="Input.Name" /></div>
+        <table class="table table-bordered">
+            <thead><tr><th>Module</th><th>View</th><th>Create</th><th>Edit</th></tr></thead>
+            <tbody><tr><td>Product</td><td><InputCheckbox @bind-Value="Input.View" /></td><td><InputCheckbox @bind-Value="Input.Create" /></td><td><InputCheckbox @bind-Value="Input.Edit" /></td></tr></tbody>
+        </table>
+        <p>View permission is required for Create and Edit. Admin-only account and role administration cannot be delegated.</p>
+        <button type="submit" class="btn btn-primary">Save</button>
+        <a href="/Account/Roles" class="btn btn-secondary">Cancel</a>
+    </EditForm>
+    @if (Id != null)
+    {
+        <EditForm Model="DeleteInput" FormName="delete-role" method="post" OnValidSubmit="Delete">
+            <div class="form-check mt-3"><InputCheckbox id="confirm-delete" class="form-check-input" @bind-Value="DeleteInput.Confirm" /><label for="confirm-delete">Confirm deletion of this unused role</label></div>
+            <button class="btn btn-outline-danger mt-2" type="submit">Delete Role</button>
+        </EditForm>
+    }
+}
+@code {
+    [Parameter] public string? Id { get; set; }
+    [SupplyParameterFromForm(FormName = "manage-role")] private RoleInput? Input { get; set; }
+    [SupplyParameterFromForm(FormName = "delete-role")] private DeleteModel DeleteInput { get; set; } = default!;
+    private string? error;
+    private bool allowed;
+    protected override async Task OnInitializedAsync()
+    {
+        DeleteInput ??= new();
+        if (Id == null) { allowed = true; Input ??= new(); return; }
+        var role = await RoleManager.FindByIdAsync(Id);
+        if (role == null || role.NormalizedName == "ADMIN") { error = "Role not found or protected."; return; }
+        allowed = true;
+        var claims = await RoleManager.GetClaimsAsync(role);
+        Input ??= new() { Name = role.Name ?? "", View = claims.Any(c => c.Type == AccessPolicies.ClaimType && c.Value == AccessPolicies.ProductRead),
+            Create = claims.Any(c => c.Type == AccessPolicies.ClaimType && c.Value == AccessPolicies.ProductCreate),
+            Edit = claims.Any(c => c.Type == AccessPolicies.ClaimType && c.Value == AccessPolicies.ProductEdit) };
+    }
+    private async Task Save()
+    {
+        if (!allowed || Input == null) return;
+        var name = Input.Name.Trim();
+        if (name.Length == 0 || string.Equals(name, AppRoles.Admin, StringComparison.OrdinalIgnoreCase))
+        { error = "Invalid or reserved role name."; return; }
+        if (!Input.View && (Input.Create || Input.Edit)) { error = "View permission is required."; return; }
+        await using var tx = await Db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        var role = Id == null ? new IdentityRole(name) : await RoleManager.FindByIdAsync(Id);
+        if (role == null || role.NormalizedName == "ADMIN") { error = "Role not found or protected."; return; }
+        var members = Id == null ? new List<ApplicationUser>() : (await UserManager.GetUsersInRoleAsync(role.Name!)).ToList();
+        var result = Id == null ? await RoleManager.CreateAsync(role) : await RoleManager.SetRoleNameAsync(role, name);
+        if (result.Succeeded && Id != null) result = await RoleManager.UpdateAsync(role);
+        if (!result.Succeeded) { Show(result); return; }
+        var desired = new HashSet<string>();
+        if (Input.View) desired.Add(AccessPolicies.ProductRead);
+        if (Input.Create) desired.Add(AccessPolicies.ProductCreate);
+        if (Input.Edit) desired.Add(AccessPolicies.ProductEdit);
+        var claims = await RoleManager.GetClaimsAsync(role);
+        foreach (var claim in claims.Where(c => c.Type == AccessPolicies.ClaimType && !desired.Contains(c.Value)))
+        {
+            result = await RoleManager.RemoveClaimAsync(role, claim);
+            if (!result.Succeeded) { Show(result); return; }
+        }
+        foreach (var permission in desired.Where(v => !claims.Any(c => c.Type == AccessPolicies.ClaimType && c.Value == v)))
+        {
+            result = await RoleManager.AddClaimAsync(role, new Claim(AccessPolicies.ClaimType, permission));
+            if (!result.Succeeded) { Show(result); return; }
+        }
+        foreach (var user in members)
+        {
+            result = await UserManager.UpdateSecurityStampAsync(user);
+            if (!result.Succeeded) { Show(result); return; }
+        }
+        await tx.CommitAsync();
+        Navigation.NavigateTo("/Account/Roles");
+    }
+    private async Task Delete()
+    {
+        if (!allowed || Id == null || !DeleteInput.Confirm) { error = "Confirm deletion first."; return; }
+        await using var tx = await Db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        var role = await RoleManager.FindByIdAsync(Id);
+        if (role == null || role.NormalizedName == "ADMIN") { error = "Role not found or protected."; return; }
+        if ((await UserManager.GetUsersInRoleAsync(role.Name!)).Count != 0) { error = "Reassign users before deleting this role."; return; }
+        var result = await RoleManager.DeleteAsync(role);
+        if (!result.Succeeded) { Show(result); return; }
+        await tx.CommitAsync();
+        Navigation.NavigateTo("/Account/Roles");
+    }
+    private void Show(IdentityResult result) => error = string.Join("; ", result.Errors.Select(e => e.Description));
+    private sealed class RoleInput
+    {
+        [Required, StringLength(256)] public string Name { get; set; } = "";
+        public bool View { get; set; }
+        public bool Create { get; set; }
+        public bool Edit { get; set; }
+    }
+    private sealed class DeleteModel { public bool Confirm { get; set; } }
+}
