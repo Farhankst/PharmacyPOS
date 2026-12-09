@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Identity;
+using System.Security.Claims;
 using PharmacyPOS.Web.Data;
 
 namespace PharmacyPOS.Web.Security;
@@ -15,7 +16,17 @@ public static class IdentityBootstrap
         foreach (var role in AppRoles.All)
         {
             if (!await roles.RoleExistsAsync(role))
-                Ensure(await roles.CreateAsync(new IdentityRole(role)));
+            {
+                var created = new IdentityRole(role);
+                Ensure(await roles.CreateAsync(created));
+                if (role == AppRoles.Manager || role == AppRoles.Cashier)
+                    Ensure(await roles.AddClaimAsync(created, new Claim(AccessPolicies.ClaimType, AccessPolicies.ProductRead)));
+                if (role == AppRoles.Manager)
+                {
+                    Ensure(await roles.AddClaimAsync(created, new Claim(AccessPolicies.ClaimType, AccessPolicies.ProductCreate)));
+                    Ensure(await roles.AddClaimAsync(created, new Claim(AccessPolicies.ClaimType, AccessPolicies.ProductEdit)));
+                }
+            }
         }
 
         if ((await users.GetUsersInRoleAsync(AppRoles.Admin)).Count == 0)
