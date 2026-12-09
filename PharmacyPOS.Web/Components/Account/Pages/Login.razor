@@ -13,57 +13,39 @@
 
 <PageTitle>Log in</PageTitle>
 
-<div class="login-screen login-reference">
-    <section class="login-brand-panel">
-        <a class="brand" href="/Account/Login">
-            <span class="brand-mark">+</span>
-            <span class="brand-copy">Pharmacy<span>POS</span><small>PHARMACY MANAGEMENT</small></span>
-        </a>
-        <div class="login-hero">
-            <span class="eyebrow">YOUR PHARMACY WORKSPACE</span>
-            <h1>Care begins with<br />better management.</h1>
-            <p>A focused workspace for your pharmacy<br class="login-desktop-break" /> products, people and operations.</p>
-            <div class="login-art" aria-hidden="true">
-                <svg viewBox="0 0 220 105">
-                    <rect x="3" y="4" width="210" height="100" rx="14" fill="#fff" opacity=".08"/>
-                    <rect x="22" y="19" width="172" height="70" rx="10" fill="#fff" opacity=".09"/>
-                    <path d="M99 27h18v18h18v18h-18v18H99V63H81V45h18z" fill="#99f6e4"/>
-                    <circle cx="210" cy="8" r="8" fill="#fff" opacity=".25"/>
-                </svg>
+<div class="login-screen login-compact">
+    <section class="login-card" aria-labelledby="login-title">
+        <header class="login-card-header">
+            <a class="login-card-brand" href="/Account/Login" aria-label="PharmacyPOS">
+                <span class="login-card-mark" aria-hidden="true">+</span>
+                <span>Pharmacy<span class="login-brand-accent">POS</span></span>
+            </a>
+            <h1 id="login-title">Pharmacy Management System</h1>
+            <p>User Log In</p>
+        </header>
+        <StatusMessage Message="@errorMessage" />
+        <EditForm EditContext="editContext" method="post" OnSubmit="LoginUser" FormName="login">
+            <DataAnnotationsValidator />
+            <ValidationSummary class="text-danger" role="alert" />
+            <div class="login-field">
+                <label for="Input.UserName">User ID</label>
+                <InputText @bind-Value="Input.UserName" id="Input.UserName" class="form-control" autocomplete="username webauthn" aria-required="true" placeholder="Enter your user ID" />
+                <ValidationMessage For="() => Input.UserName" class="text-danger" />
             </div>
-        </div>
-        <small class="login-brand-footer">PharmacyPOS · Secure staff workspace</small>
-    </section>
-    <section class="login-form-panel">
-        <div class="login-form-wrap">
-            <span class="eyebrow">ACCOUNT ACCESS</span>
-            <h2>Welcome back</h2>
-            <p class="muted login-subtitle">Sign in to continue to your workspace.</p>
-            <StatusMessage Message="@errorMessage" />
-            <EditForm EditContext="editContext" method="post" OnSubmit="LoginUser" FormName="login">
-                <DataAnnotationsValidator />
-                <ValidationSummary class="text-danger" role="alert" />
-                <div class="login-field">
-                    <label for="Input.UserName">Username</label>
-                    <InputText @bind-Value="Input.UserName" id="Input.UserName" class="form-control" autocomplete="username webauthn" aria-required="true" placeholder="Username" />
-                    <ValidationMessage For="() => Input.UserName" class="text-danger" />
-                </div>
-                <div class="login-field">
-                    <label for="Input.Password">Password</label>
-                    <InputText type="password" @bind-Value="Input.Password" id="Input.Password" class="form-control" autocomplete="current-password" aria-required="true" placeholder="Password" />
-                    <ValidationMessage For="() => Input.Password" class="text-danger" />
-                </div>
-                <label class="login-remember">
-                    <InputCheckbox @bind-Value="Input.RememberMe" class="form-check-input" />
-                    Remember me
-                </label>
-                <button type="submit" class="w-100 btn btn-primary login-submit">Sign in</button>
-                <div class="login-passkey">
-                    <PasskeySubmit Operation="PasskeyOperation.Request" Name="Input.Passkey" EmailName="Input.UserName" class="btn btn-link">Log in with a passkey</PasskeySubmit>
-                </div>
-                <p class="login-help">Need access? Contact your system administrator.</p>
-            </EditForm>
-        </div>
+            <div class="login-field">
+                <label for="Input.Password">Password</label>
+                <InputText type="password" @bind-Value="Input.Password" id="Input.Password" class="form-control" autocomplete="current-password" aria-required="true" placeholder="Enter your password" />
+                <ValidationMessage For="() => Input.Password" class="text-danger" />
+            </div>
+            <label class="login-remember">
+                <InputCheckbox @bind-Value="Input.RememberMe" class="form-check-input" />
+                Remember me
+            </label>
+            <button type="submit" class="w-100 btn btn-primary login-submit">Log In</button>
+            <div class="login-passkey">
+                <PasskeySubmit Operation="PasskeyOperation.Request" Name="Input.Passkey" EmailName="Input.UserName" class="btn btn-link">Log in with a passkey</PasskeySubmit>
+            </div>
+        </EditForm>
     </section>
 </div>
 
