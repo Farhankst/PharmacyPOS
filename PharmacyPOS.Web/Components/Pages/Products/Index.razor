@@ -6,7 +6,13 @@
 
 @inject AuthorizedProductService ProductApi
 
-<h3>Product List</h3>
+<PageTitle>Products | PharmacyPOS</PageTitle>
+<div class="list-page-heading">
+    <div><h1>Product List</h1><p class="muted">Manage your pharmacy product catalog.</p></div>
+    <AuthorizeView Policy="@AccessPolicies.ProductCreate">
+        <a class="btn btn-primary" href="/products/create"><span aria-hidden="true">+</span> Create Product</a>
+    </AuthorizeView>
+</div>
 
 @if (error != null)
 {
@@ -18,14 +24,15 @@ else if (products == null)
 }
 else
 {
-    <table class="table table-bordered">
+    <div class="list-table-card table-responsive">
+    <table class="table product-list-table">
 
         <thead>
             <tr>
                 <th>Code</th>
                 <th>Name</th>
-                <th>Unit Price</th>
-                <th>Action</th>
+                <th class="text-end">Unit Price</th>
+                <th class="text-end">Action</th>
             </tr>
         </thead>
 
@@ -35,13 +42,18 @@ else
                 <tr>
                     <td>@item.Code</td>
                     <td>@item.Name</td>
-                    <td>@item.UnitPrice</td>
-                    <td><AuthorizeView Policy="@AccessPolicies.ProductEdit"><a class="btn btn-primary btn-sm" href="@($"/products/edit/{item.Id}")">Edit</a></AuthorizeView></td>
+                    <td class="text-end">@item.UnitPrice.ToString("N2")</td>
+                    <td class="text-end"><AuthorizeView Policy="@AccessPolicies.ProductEdit"><a class="btn btn-primary btn-sm" href="@($"/products/edit/{item.Id}")">Edit</a></AuthorizeView></td>
                 </tr>
             }
         </tbody>
 
+        @if (products.Count == 0)
+        {
+            <tbody><tr><td colspan="4" class="text-center muted">No products found.</td></tr></tbody>
+        }
     </table>
+    </div>
 }
 
 @code {

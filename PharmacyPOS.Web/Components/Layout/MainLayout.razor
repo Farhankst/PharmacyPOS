@@ -11,10 +11,7 @@
                     <NavLink href="" Match="NavLinkMatch.All"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span><span class="nav-text">Dashboard</span></NavLink>
                     <AuthorizeView Policy="@AccessPolicies.ProductRead" Context="reader">
                         <p class="nav-caption">MASTER DATA</p>
-                        <NavLink href="products" Match="NavLinkMatch.All"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="m3 7 9-4 9 4-9 4-9-4Zm0 0v10l9 4 9-4V7M12 11v10"/></svg></span><span class="nav-text">Products</span></NavLink>
-                    </AuthorizeView>
-                    <AuthorizeView Policy="@AccessPolicies.ProductCreate" Context="writer">
-                        <NavLink href="products/create"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg></span><span class="nav-text">Create Product</span></NavLink>
+                        <NavLink href="products" Match="NavLinkMatch.Prefix"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="m3 7 9-4 9 4-9 4-9-4Zm0 0v10l9 4 9-4V7M12 11v10"/></svg></span><span class="nav-text">Products</span></NavLink>
                     </AuthorizeView>
                     <AuthorizeView Roles="@AppRoles.Admin" Context="admin">
                         <p class="nav-caption">ADMINISTRATION</p>

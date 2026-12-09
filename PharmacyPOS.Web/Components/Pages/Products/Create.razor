@@ -7,7 +7,7 @@
 @inject AuthorizedProductService ProductApi
 @inject NavigationManager Navigation
 
-<h3>Create Product</h3>
+<div class="list-page-heading"><h1>Create Product</h1><a class="btn btn-outline-secondary" href="/products">Back to Products</a></div>
 @if (error != null) { <div class="alert alert-danger">@error</div> }
 
 <div class="mb-3">
@@ -39,6 +39,7 @@
     @(saving ? "Saving..." : "Save")
 
 </button>
+<a class="btn btn-secondary" href="/products">Cancel</a>
 
 @code {
 
