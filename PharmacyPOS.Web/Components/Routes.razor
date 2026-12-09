@@ -5,8 +5,7 @@
             <NotAuthorized>
                 <AuthorizeView Context="accessState">
                     <Authorized>
-                        <p class="alert alert-warning">You do not have permission to access this page.</p>
-                        <a href="/">Back to home</a>
+                        <div class="surface-panel access-state"><h1>Access denied</h1><p>You do not have permission to access this page.</p><a class="btn btn-primary" href="/">Back to dashboard</a></div>
                     </Authorized>
                     <NotAuthorized><RedirectToLogin /></NotAuthorized>
                 </AuthorizeView>

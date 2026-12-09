@@ -1,37 +1,59 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
 
-<header class="border-bottom p-3 mb-3">
-    <nav class="d-flex flex-wrap align-items-center gap-3">
-        <a href="/">PharmacyPOS</a>
-        <AuthorizeView>
-            <Authorized>
-                <AuthorizeView Policy="@AccessPolicies.ProductRead" Context="productReader">
-                    <a href="/products">Products</a>
-                </AuthorizeView>
-                <AuthorizeView Policy="@AccessPolicies.ProductCreate" Context="productWriter">
-                    <a href="/products/create">Create Product</a>
-                </AuthorizeView>
-                <AuthorizeView Roles="@AppRoles.Admin" Context="admin">
-                    <a href="/Account/Users">Users</a>
-                    <a href="/Account/Roles">Roles &amp; Permissions</a>
-                </AuthorizeView>
-                <a href="/Account/Manage">My Account</a>
-                <form action="/Account/Logout" method="post" data-enhance="false" class="ms-auto">
-                    <AntiforgeryToken />
-                    <input type="hidden" name="returnUrl" value="Account/Login" />
-                    <button class="btn btn-outline-secondary btn-sm" type="submit">Logout</button>
-                </form>
-            </Authorized>
-            <NotAuthorized><a href="/Account/Login">Login</a></NotAuthorized>
-        </AuthorizeView>
-    </nav>
-</header>
-<main class="container py-3">
-    @Body
-</main>
+<AuthorizeView Context="session">
+    <Authorized>
+        <div class="app-shell">
+            <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Toggle navigation" />
+            <aside class="app-sidebar" aria-label="Main navigation">
+                <a class="brand" href="/" aria-label="PharmacyPOS home"><span class="brand-mark">+</span><span class="brand-copy">Pharmacy<span>POS</span><small>PHARMACY MANAGEMENT</small></span></a>
+                <nav class="side-nav">
+                    <p class="nav-caption">WORKSPACE</p>
+                    <NavLink href="" Match="NavLinkMatch.All"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span><span class="nav-text">Dashboard</span></NavLink>
+                    <AuthorizeView Policy="@AccessPolicies.ProductRead" Context="reader">
+                        <p class="nav-caption">MASTER DATA</p>
+                        <NavLink href="products" Match="NavLinkMatch.All"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="m3 7 9-4 9 4-9 4-9-4Zm0 0v10l9 4 9-4V7M12 11v10"/></svg></span><span class="nav-text">Products</span></NavLink>
+                    </AuthorizeView>
+                    <AuthorizeView Policy="@AccessPolicies.ProductCreate" Context="writer">
+                        <NavLink href="products/create"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg></span><span class="nav-text">Create Product</span></NavLink>
+                    </AuthorizeView>
+                    <AuthorizeView Roles="@AppRoles.Admin" Context="admin">
+                        <p class="nav-caption">ADMINISTRATION</p>
+                        <NavLink href="Account/Users"><span class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="3"/><path d="M3 20v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v2"/></svg></span><span class="nav-text">Users</span></NavLink>
+                        <NavLink href="Account/Roles"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3Z"/><path d="m8 12 3 3 5-5"/></svg></span><span class="nav-text">Roles &amp; Permissions</span></NavLink>
+                    </AuthorizeView>
+                    <p class="nav-caption">PREFERENCES</p>
+                    <NavLink href="Account/Manage"><span class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></span><span class="nav-text">My Account</span></NavLink>
+                </nav>
+                <div class="sidebar-foot"><span class="live-dot"></span><span class="nav-text">Pharmacy workspace</span></div>
+            </aside>
+            <label for="nav-toggle" class="nav-backdrop" aria-hidden="true"></label>
+            <div class="app-workspace">
+                <header class="topbar">
+                    <div class="topbar-left"><label for="nav-toggle" class="nav-trigger" title="Toggle navigation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></label><span class="workspace-label">Workspace</span></div>
+                    <details class="profile-menu">
+                        <summary><span class="avatar">@Initial(session.User.Identity?.Name)</span><span class="profile-name">@session.User.Identity?.Name<small>@(session.User.IsInRole(AppRoles.Admin) ? "Administrator" : "Staff")</small></span><span class="profile-chevron">⌄</span></summary>
+                        <div class="profile-popover">
+                            <a href="/Account/Manage">My profile</a>
+                            <a href="/Account/Manage/ChangePassword">Change password</a>
+                            <form action="/Account/Logout" method="post" data-enhance="false">
+                                <AntiforgeryToken />
+                                <input type="hidden" name="returnUrl" value="Account/Login" />
+                                <button type="submit" class="logout-link">Sign out</button>
+                            </form>
+                        </div>
+                    </details>
+                </header>
+                <main class="workspace-content">@Body</main>
+                <footer class="workspace-footer"><span>© @DateTime.Now.Year PharmacyPOS</span><span>Pharmacy management workspace</span></footer>
+            </div>
+        </div>
+    </Authorized>
+    <NotAuthorized>
+        <div class="guest-shell"><main class="guest-content">@Body</main></div>
+    </NotAuthorized>
+</AuthorizeView>
+<div id="blazor-error-ui" data-nosnippet>An unexpected error occurred. <a href="." class="reload">Reload</a><span class="dismiss">🗙</span></div>
 
-<div id="blazor-error-ui" data-nosnippet>
-    An unhandled error has occurred.
-    <a href="." class="reload">Reload</a>
-    <span class="dismiss">🗙</span>
-</div>
+@code {
+    private static string Initial(string? name) => string.IsNullOrWhiteSpace(name) ? "U" : name.Trim()[0].ToString().ToUpperInvariant();
+}

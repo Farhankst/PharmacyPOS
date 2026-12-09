@@ -76,6 +76,7 @@ builder.Services.AddAuthorization(options =>
 builder.Services.AddSingleton<IAuthorizationHandler, PermissionAuthorization>();
 builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<AuthorizedProductService>();
+builder.Services.AddScoped<DashboardService>();
 
 var app = builder.Build();
 

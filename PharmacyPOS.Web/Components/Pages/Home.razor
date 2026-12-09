@@ -1,5 +1,66 @@
 @page "/"
 @attribute [Authorize]
-<PageTitle>PharmacyPOS</PageTitle>
-<h1>PharmacyPOS</h1>
-<p>Welcome to PharmacyPOS. Choose an available module from the navigation.</p>
+@using PharmacyPOS.Web.Security
+@inject DashboardService DashboardData
+<PageTitle>Dashboard | PharmacyPOS</PageTitle>
+
+<div class="dashboard-heading"><div><span class="eyebrow">OVERVIEW</span><h1>Dashboard</h1><p class="muted">Your pharmacy workspace at a glance.</p></div><span class="date-chip">@DateTime.Now.ToString("ddd, dd MMM yyyy")</span></div>
+<div class="welcome-banner">
+    <div><span class="eyebrow">YOUR DAILY WORKSPACE</span><h2>Welcome to PharmacyPOS</h2><p>Manage product information, staff access and your pharmacy operations from one place.</p></div>
+    <svg viewBox="0 0 160 115" aria-hidden="true"><rect x="35" y="17" width="90" height="90" rx="22" fill="#ffffff" opacity=".12"/><path d="M72 34h16v20h20v16H88v20H72V70H52V54h20z" fill="#fff" opacity=".9"/><circle cx="133" cy="21" r="9" fill="#99f6e4" opacity=".55"/><circle cx="24" cy="90" r="6" fill="#99f6e4" opacity=".6"/></svg>
+</div>
+@if (loading) { <p class="surface-panel" role="status">Loading workspace statistics…</p> }
+else if (error != null) { <div class="alert alert-danger" role="alert">@error</div> }
+else if (data != null)
+{
+    <div class="stat-grid">
+        @if (data.ProductCount is int productCount)
+        {
+            <div class="stat-card"><span class="stat-icon teal">▦</span><span class="stat-label">Active products</span><strong>@productCount.ToString("N0")</strong><a href="/products">View product catalog →</a></div>
+        }
+        @if (data.UserCount is int userCount)
+        {
+            <div class="stat-card"><span class="stat-icon blue">♙</span><span class="stat-label">Total users</span><strong>@userCount.ToString("N0")</strong><a href="/Account/Users">Manage users →</a></div>
+            <div class="stat-card"><span class="stat-icon green">✓</span><span class="stat-label">Available users</span><strong>@data.AvailableUsers.GetValueOrDefault().ToString("N0")</strong><small>Not currently locked or disabled</small></div>
+            <div class="stat-card"><span class="stat-icon violet">◇</span><span class="stat-label">Defined roles</span><strong>@data.RoleCount.GetValueOrDefault().ToString("N0")</strong><a href="/Account/Roles">Manage permissions →</a></div>
+        }
+    </div>
+    <div class="dashboard-grid">
+        @if (data.ProductCount.HasValue)
+        {
+            <section class="surface-panel"><div class="panel-heading"><div><h2>Product catalog</h2><p>Latest product records by ID</p></div><a class="btn btn-outline-primary btn-sm" href="/products">View all</a></div>
+                @if (data.Products.Count == 0) { <p class="empty-state">No active products yet.</p> }
+                else
+                {
+                    <div class="table-responsive"><table class="table"><thead><tr><th>Code</th><th>Product</th><th class="text-end">Unit price</th></tr></thead><tbody>
+                    @foreach (var product in data.Products)
+                    {
+                        <tr><td><span class="code-chip">@product.Code</span></td><td>@product.Name</td><td class="text-end">@product.UnitPrice.ToString("N2")</td></tr>
+                    }
+                    </tbody></table></div>
+                }
+            </section>
+        }
+        <section class="surface-panel"><div class="panel-heading"><div><h2>Quick actions</h2><p>Frequently used tasks</p></div></div>
+            <div class="quick-actions">
+                <AuthorizeView Policy="@AccessPolicies.ProductCreate"><a href="/products/create"><span class="action-symbol">+</span><span><strong>Create product</strong><small>Add to the catalog</small></span><span class="action-arrow">›</span></a></AuthorizeView>
+                <AuthorizeView Policy="@AccessPolicies.ProductRead"><a href="/products"><span class="action-symbol">▦</span><span><strong>Browse products</strong><small>View product information</small></span><span class="action-arrow">›</span></a></AuthorizeView>
+                <AuthorizeView Roles="@AppRoles.Admin"><a href="/Account/Users/Create"><span class="action-symbol">+</span><span><strong>Create user</strong><small>Provision a staff account</small></span><span class="action-arrow">›</span></a><a href="/Account/Roles"><span class="action-symbol">◇</span><span><strong>Manage roles</strong><small>Configure access permissions</small></span><span class="action-arrow">›</span></a></AuthorizeView>
+                <a href="/Account/Manage"><span class="action-symbol">♙</span><span><strong>My account</strong><small>Manage your profile</small></span><span class="action-arrow">›</span></a>
+            </div>
+        </section>
+    </div>
+}
+
+@code {
+    private DashboardSnapshot? data;
+    private bool loading = true;
+    private string? error;
+    protected override async Task OnInitializedAsync()
+    {
+        try { data = await DashboardData.LoadAsync(); }
+        catch (UnauthorizedAccessException) { error = "Your session has changed. Please sign in again."; }
+        catch (Exception) { error = "Unable to load dashboard statistics. Please reload the page."; }
+        finally { loading = false; }
+    }
+}

@@ -13,15 +13,16 @@
 
 <PageTitle>Log in</PageTitle>
 
-<h1>Log in</h1>
-<div class="row">
-    <div class="col-lg-6">
-        <section>
-            <StatusMessage Message="@errorMessage" />
-            <EditForm EditContext="editContext" method="post" OnSubmit="LoginUser" FormName="login">
+<div class="login-screen">
+    <section class="login-brand-panel">
+        <a class="brand" href="/Account/Login"><span class="brand-mark">+</span><span class="brand-copy">Pharmacy<span>POS</span><small>PHARMACY MANAGEMENT</small></span></a>
+        <div class="login-hero"><span class="eyebrow">YOUR PHARMACY WORKSPACE</span><h1>Care begins with<br />better management.</h1><p>A focused workspace for your pharmacy products, people and operations.</p><div class="login-art" aria-hidden="true"><svg viewBox="0 0 260 180"><rect x="35" y="25" width="190" height="130" rx="16" fill="#fff" opacity=".12"/><rect x="55" y="45" width="150" height="90" rx="10" fill="#fff" opacity=".1"/><path d="M119 55h22v25h25v22h-25v25h-22v-25H94V80h25z" fill="#99f6e4"/><circle cx="217" cy="32" r="12" fill="#fff" opacity=".3"/><circle cx="34" cy="147" r="8" fill="#99f6e4" opacity=".5"/></svg></div></div>
+        <small>PharmacyPOS · Secure staff workspace</small>
+    </section>
+    <section class="login-form-panel"><div class="login-form-wrap"><span class="eyebrow">ACCOUNT ACCESS</span><h2>Welcome back</h2><p class="muted">Sign in to continue to your workspace.</p><StatusMessage Message="@errorMessage" />
+    <EditForm EditContext="editContext" method="post" OnSubmit="LoginUser" FormName="login">
                 <DataAnnotationsValidator />
-                <h2>Use a local account to log in.</h2>
-                <hr />
+                
                 <ValidationSummary class="text-danger" role="alert" />
                 <div class="form-floating mb-3">
                     <InputText @bind-Value="Input.UserName" id="Input.UserName" class="form-control" autocomplete="username webauthn" aria-required="true" placeholder="Username" />
@@ -40,18 +41,17 @@
                     </label>
                 </div>
                 <div>
-                    <button type="submit" class="w-100 btn btn-lg btn-primary">Log in</button>
+                    <button type="submit" class="w-100 btn btn-lg btn-primary">Sign in</button>
                 </div>
-                <hr />
+
                 <div class="d-flex flex-column">
                     <span class="text-secondary mx-auto mt-2">OR</span>
                     <PasskeySubmit Operation="PasskeyOperation.Request" Name="Input.Passkey" EmailName="Input.UserName" class="btn btn-link mx-auto">Log in with a passkey</PasskeySubmit>
                 </div>
                 <hr />
-                <p>Contact your administrator if you need an account or a password reset.</p>
+                <p class="login-help">Need access? Contact your system administrator.</p>
             </EditForm>
-        </section>
-    </div>
+    </div></section>
 </div>
 
 @code {
