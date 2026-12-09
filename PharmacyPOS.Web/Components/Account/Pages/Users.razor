@@ -25,14 +25,14 @@
         }
     </tbody>
 </table>
-@if (page > 1) { <a class="btn btn-outline-secondary" href="@PageLink(page-1)">Previous</a> }
-<span class="mx-2">Page @page of @pages</span>
-@if (page < pages) { <a class="btn btn-outline-secondary" href="@PageLink(page+1)">Next</a> }
+@if (currentPage > 1) { <a class="btn btn-outline-secondary" href="@PageLink(currentPage-1)">Previous</a> }
+<span class="mx-2">Page @currentPage of @pages</span>
+@if (currentPage < pages) { <a class="btn btn-outline-secondary" href="@PageLink(currentPage+1)">Next</a> }
 @code {
     [SupplyParameterFromQuery(Name = "q")] public string? Query { get; set; }
     [SupplyParameterFromQuery(Name = "page")] public int? RequestedPage { get; set; }
     private const int PageSize = 20;
-    private int total, page = 1, pages = 1;
+    private int total, currentPage = 1, pages = 1;
     private readonly List<UserRow> rows = new();
     private string PageLink(int n) => $"/Account/Users?q={Uri.EscapeDataString(Query ?? "")}&page={n}";
     protected override async Task OnParametersSetAsync()
@@ -46,8 +46,8 @@
                 (u.PhoneNumber != null && u.PhoneNumber.Contains(term)));
         total = await query.CountAsync();
         pages = Math.Max(1, (int)Math.Ceiling(total / (double)PageSize));
-        page = Math.Clamp(RequestedPage ?? 1, 1, pages);
-        foreach (var user in await query.OrderBy(u => u.UserName).ThenBy(u => u.Id).Skip((page-1)*PageSize).Take(PageSize).ToListAsync())
+        currentPage = Math.Clamp(RequestedPage ?? 1, 1, pages);
+        foreach (var user in await query.OrderBy(u => u.UserName).ThenBy(u => u.Id).Skip((currentPage-1)*PageSize).Take(PageSize).ToListAsync())
         {
             var roles = await UserManager.GetRolesAsync(user);
             var status = user.LockoutEnd == DateTimeOffset.MaxValue ? "Disabled" :
