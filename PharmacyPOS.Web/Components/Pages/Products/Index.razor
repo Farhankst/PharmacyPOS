@@ -49,14 +49,7 @@ else if (products != null)
                 @if (FilteredProducts.Count == 0) { <tr><td colspan="5" class="text-center muted empty-state">No matching products found.</td></tr> }
             </tbody>
         </table>
-        <div class="table-footer">
-            <span class="muted">@FilteredProducts.Count record(s)</span>
-            <div class="table-pager">
-                <button class="btn btn-outline-secondary btn-sm" type="button" disabled="@(currentPage <= 1)" @onclick="PreviousPage">Previous</button>
-                <span class="page-indicator">Page @currentPage of @PageCount</span>
-                <button class="btn btn-outline-secondary btn-sm" type="button" disabled="@(currentPage >= PageCount)" @onclick="NextPage">Next</button>
-            </div>
-        </div>
+        <TablePagination TotalCount="@FilteredProducts.Count" CurrentPage="@currentPage" PageSize="@pageSize" PageChanged="ChangePage" PageSizeChanged="ChangePageSize" />
     </section>
 }
 
@@ -82,7 +75,7 @@ else if (products != null)
 }
 
 @code {
-    private const int PageSize = 25;
+    private int pageSize = PaginationDefaults.DefaultSize;
     private List<ProductDto>? products;
     private string? error, success, modalError;
     private string searchInput = "", search = "";
@@ -94,8 +87,8 @@ else if (products != null)
     private List<ProductDto> FilteredProducts => (products ?? new List<ProductDto>())
         .Where(p => string.IsNullOrWhiteSpace(search) || p.Code.Contains(search, StringComparison.OrdinalIgnoreCase) || p.Name.Contains(search, StringComparison.OrdinalIgnoreCase))
         .OrderBy(p => p.Code).ThenBy(p => p.Id).ToList();
-    private int PageCount => Math.Max(1, (int)Math.Ceiling(FilteredProducts.Count / (double)PageSize));
-    private IEnumerable<ProductDto> VisibleProducts => FilteredProducts.Skip((currentPage - 1) * PageSize).Take(PageSize);
+    private int PageCount => PaginationDefaults.PageCount(FilteredProducts.Count, pageSize);
+    private IEnumerable<ProductDto> VisibleProducts => FilteredProducts.Skip((currentPage - 1) * pageSize).Take(pageSize);
 
     [SupplyParameterFromQuery(Name = "create")] public bool? CreateRequested { get; set; }
     private bool handledCreateRequest;
@@ -125,8 +118,8 @@ else if (products != null)
     }
     private void ApplySearch() { search = searchInput.Trim(); currentPage = 1; }
     private void ClearSearch() { searchInput = search = ""; currentPage = 1; }
-    private void PreviousPage() { if (currentPage > 1) currentPage--; }
-    private void NextPage() { if (currentPage < PageCount) currentPage++; }
+    private void ChangePage(int page) => currentPage = Math.Clamp(page, 1, PageCount);
+    private void ChangePageSize(int size) { pageSize = PaginationDefaults.NormalizeSize(size); currentPage = 1; }
 
     private void OpenCreate()
     {

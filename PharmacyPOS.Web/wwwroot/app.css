@@ -279,3 +279,21 @@ h1:focus {
     .app-shell .ambient-product-table{min-width:600px}
     .app-shell .workspace-footer{padding:12px}
 }
+
+/* Single shared pagination footer for all list tables. */
+.app-shell .common-pagination{font-size:13px;gap:12px;padding:12px 14px}
+.app-shell .pagination-count{color:var(--muted);font-variant-numeric:tabular-nums}
+.app-shell .pagination-controls,.app-shell .pagination-buttons,.app-shell .pagination-size{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.app-shell .pagination-controls{gap:14px;margin-left:auto}
+.app-shell .pagination-size{font-size:12px;color:var(--muted);font-weight:400}
+.app-shell .pagination-size .form-select{width:70px;height:32px;min-height:32px;font-size:12px;padding:4px 8px}
+.app-shell .pagination-size-menu{position:relative}
+.app-shell .pagination-size-menu summary{list-style:none;cursor:pointer;border:1px solid var(--line);border-radius:7px;padding:6px 10px;background:white;min-width:58px;display:flex;justify-content:space-between;gap:8px;color:var(--ink)}
+.app-shell .pagination-size-menu summary::-webkit-details-marker{display:none}
+.app-shell .pagination-size-options{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:5px;margin-top:5px;border:1px solid var(--line);border-radius:7px;background:white}
+.app-shell .pagination-size-options a{padding:5px 8px;border-radius:4px;text-align:center;color:var(--ink)}
+.app-shell .pagination-size-options a.selected,.app-shell .pagination-size-options a:hover{background:#e0f4ef;color:#076b62;text-decoration:none}
+.app-shell .pagination-button{width:32px;min-width:32px;height:32px;min-height:32px;padding:0;font-size:20px;line-height:1;font-weight:500}
+.app-shell .pagination-button:disabled{background:#f7f9fa;color:#9aa6af;opacity:1;border-color:#e6ebef;cursor:default}
+.app-shell .common-pagination .page-indicator{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:760px){.app-shell .common-pagination{align-items:flex-start}.app-shell .pagination-controls{margin-left:0;justify-content:flex-start}}

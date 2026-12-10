@@ -1,5 +1,6 @@
 @page "/Account/Roles"
 @attribute [Authorize(Roles = AppRoles.Admin)]
+@using PharmacyPOS.Web.Components.Shared
 @using Microsoft.AspNetCore.Identity
 @using Microsoft.EntityFrameworkCore
 @inject RoleManager<IdentityRole> RoleManager
@@ -17,12 +18,24 @@
 }
 @if (rows.Count == 0) { <tr><td colspan="3" class="text-center muted empty-state">No roles found.</td></tr> }
 </tbody>
-</table></div>
+</table>
+<TablePagination TotalCount="@total" CurrentPage="@currentPage" PageSize="@PageSize" PageUrl="PageLink" />
+</div>
 @code {
     private readonly List<RoleRow> rows = new();
-    protected override async Task OnInitializedAsync()
+    [SupplyParameterFromQuery(Name = "page")] public int? RequestedPage { get; set; }
+    [SupplyParameterFromQuery(Name = "size")] public int? RequestedSize { get; set; }
+    private int PageSize => PaginationDefaults.NormalizeSize(RequestedSize);
+    private int total, currentPage = 1;
+    private string PageLink(int page, int size) => $"/Account/Roles?page={page}&size={size}";
+
+    protected override async Task OnParametersSetAsync()
     {
-        foreach (var role in await RoleManager.Roles.OrderBy(r => r.Name).ToListAsync())
+        rows.Clear();
+        var query = RoleManager.Roles.AsNoTracking();
+        total = await query.CountAsync();
+        currentPage = Math.Clamp(RequestedPage ?? 1, 1, PaginationDefaults.PageCount(total, PageSize));
+        foreach (var role in await query.OrderBy(r => r.Name).ThenBy(r => r.Id).Skip((currentPage - 1) * PageSize).Take(PageSize).ToListAsync())
         {
             var admin = role.NormalizedName == "ADMIN";
             var claims = await RoleManager.GetClaimsAsync(role);

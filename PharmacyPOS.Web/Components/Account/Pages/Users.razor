@@ -1,5 +1,6 @@
 @page "/Account/Users"
 @attribute [Authorize(Roles = AppRoles.Admin)]
+@using PharmacyPOS.Web.Components.Shared
 @using Microsoft.AspNetCore.Identity
 @using Microsoft.EntityFrameworkCore
 @using PharmacyPOS.Web.Data
@@ -7,12 +8,12 @@
 <PageTitle>User Management</PageTitle>
 <div class="list-page-heading"><div><h1>User Management</h1><p class="muted">Manage staff accounts and assigned roles.</p></div><div class="page-actions"><a class="btn btn-outline-secondary" href="/Account/Roles">Roles &amp; Permissions</a><a class="btn btn-primary" href="/Account/Users/Create">+ Create User</a></div></div>
 <section class="surface-panel list-filter"><form method="get" action="/Account/Users" class="filter-form">
+    <input type="hidden" name="size" value="@PageSize" />
     <div class="filter-search"><label for="user-search">Search users</label>
     <input id="user-search" name="q" value="@Query" class="form-control" placeholder="Search username, name or mobile" /></div>
     <button class="btn btn-primary" type="submit">Search</button>
     <a href="/Account/Users" class="btn btn-outline-secondary">Clear</a>
 </form></section>
-<p class="list-count">@total user(s)</p>
 <div class="list-table-card table-responsive"><table class="table standard-list-table">
     <thead><tr><th>Username</th><th>Full Name</th><th>Mobile</th><th>Roles</th><th>Status</th><th class="text-end">Action</th></tr></thead>
     <tbody>
@@ -24,19 +25,17 @@
         }
         @if (rows.Count == 0) { <tr><td colspan="6" class="text-center muted empty-state">No matching users.</td></tr> }
     </tbody>
-</table></div>
-<div class="list-pagination">
-@if (currentPage > 1) { <a class="btn btn-outline-secondary" href="@PageLink(currentPage-1)">Previous</a> }
-<span class="mx-2">Page @currentPage of @pages</span>
-@if (currentPage < pages) { <a class="btn btn-outline-secondary" href="@PageLink(currentPage+1)">Next</a> }
+</table>
+<TablePagination TotalCount="@total" CurrentPage="@currentPage" PageSize="@PageSize" PageUrl="PageLink" />
 </div>
 @code {
     [SupplyParameterFromQuery(Name = "q")] public string? Query { get; set; }
     [SupplyParameterFromQuery(Name = "page")] public int? RequestedPage { get; set; }
-    private const int PageSize = 20;
+    [SupplyParameterFromQuery(Name = "size")] public int? RequestedSize { get; set; }
+    private int PageSize => PaginationDefaults.NormalizeSize(RequestedSize);
     private int total, currentPage = 1, pages = 1;
     private readonly List<UserRow> rows = new();
-    private string PageLink(int n) => $"/Account/Users?q={Uri.EscapeDataString(Query ?? "")}&page={n}";
+    private string PageLink(int n, int size) => $"/Account/Users?q={Uri.EscapeDataString(Query ?? "")}&page={n}&size={size}";
     protected override async Task OnParametersSetAsync()
     {
         rows.Clear();
@@ -47,7 +46,7 @@
                 (u.FullName != null && u.FullName.Contains(term)) ||
                 (u.PhoneNumber != null && u.PhoneNumber.Contains(term)));
         total = await query.CountAsync();
-        pages = Math.Max(1, (int)Math.Ceiling(total / (double)PageSize));
+        pages = PaginationDefaults.PageCount(total, PageSize);
         currentPage = Math.Clamp(RequestedPage ?? 1, 1, pages);
         foreach (var user in await query.OrderBy(u => u.UserName).ThenBy(u => u.Id).Skip((currentPage-1)*PageSize).Take(PageSize).ToListAsync())
         {

@@ -1,5 +1,6 @@
 @page "/Account/Audit"
 @attribute [Authorize(Roles = AppRoles.Admin)]
+@using PharmacyPOS.Web.Components.Shared
 @using Microsoft.EntityFrameworkCore
 @using PharmacyPOS.Web.Data
 @inject ApplicationDbContext Db
@@ -14,6 +15,8 @@
 <section class="surface-panel list-filter audit-filter">
 <form method="get" action="/Account/Audit" class="filter-form">
     <input type="hidden" name="tab" value="@Tab" />
+    <input type="hidden" name="size" value="@PageSize" />
+    @if (Tab == "changes" && EventId.HasValue) { <input type="hidden" name="eventId" value="@EventId" /> }
     <div><label for="audit-user">Username</label><input id="audit-user" name="q" value="@Query" class="form-control" placeholder="Search username" /></div>
     <div><label for="audit-module">Module</label><select id="audit-module" name="module" class="form-select"><option value="">All</option>@foreach(var m in new[] {"Account","User","Role","Product","Dashboard","Audit"}) { <option value="@m" selected="@(Module == m)">@m</option> }</select></div>
     <div><label for="audit-outcome">Outcome</label><select id="audit-outcome" name="outcome" class="form-select"><option value="">All</option>@foreach(var o in new[] {"Success","Failed","Locked","Challenge","Denied"}) { <option value="@o" selected="@(Outcome == o)">@o</option> }</select></div>
@@ -24,7 +27,6 @@
 @if (error != null) { <div class="alert alert-danger" role="alert">@error</div> }
 else
 {
-    <p class="list-count">@total event(s) · Page @currentPage of @pages</p>
     <div class="list-table-card table-responsive">
         <table class="table standard-list-table audit-table"><thead><tr><th>Time (BD)</th><th>Actor / attempted ID</th><th>Module</th><th>Action</th><th>Outcome</th><th>Source</th><th>Details</th></tr></thead>
         <tbody>
@@ -51,10 +53,7 @@ else
         }
         @if(rows.Count == 0) { <tr><td colspan="7" class="text-center muted">No matching events.</td></tr> }
         </tbody></table>
-    </div>
-    <div class="list-pagination">
-        @if(currentPage > 1) { <a class="btn btn-outline-secondary" href="@PageLink(currentPage-1)">Previous</a> }
-        @if(currentPage < pages) { <a class="btn btn-outline-secondary" href="@PageLink(currentPage+1)">Next</a> }
+        <TablePagination TotalCount="@total" CurrentPage="@currentPage" PageSize="@PageSize" PageUrl="PageLink" />
     </div>
 }
 @code {
@@ -66,13 +65,15 @@ else
     [SupplyParameterFromQuery(Name="from")] public string? From { get; set; }
     [SupplyParameterFromQuery(Name="to")] public string? To { get; set; }
     [SupplyParameterFromQuery(Name="page")] public int? RequestedPage { get; set; }
+    [SupplyParameterFromQuery(Name="size")] public int? RequestedSize { get; set; }
+    private int PageSize => PaginationDefaults.NormalizeSize(RequestedSize);
     private string Tab => SelectedTab is "login" or "changes" ? SelectedTab : "activity";
     private string TabClass(string tab) => "audit-tab" + (Tab == tab ? " active" : "");
     private List<AuditEventRow> rows = new();
     private int total, currentPage = 1, pages = 1;
     private string? error;
     private static string Encode(string? v) => Uri.EscapeDataString(v ?? "");
-    private string PageLink(int n) => $"/Account/Audit?tab={Tab}&q={Encode(Query)}&module={Encode(Module)}&outcome={Encode(Outcome)}&from={Encode(From)}&to={Encode(To)}&page={n}";
+    private string PageLink(int n, int size) => $"/Account/Audit?tab={Tab}&q={Encode(Query)}&module={Encode(Module)}&outcome={Encode(Outcome)}&from={Encode(From)}&to={Encode(To)}&page={n}&size={size}{(Tab == "changes" && EventId.HasValue ? $"&eventId={EventId.Value}" : "")}";
     protected override async Task OnParametersSetAsync()
     {
         error = null; rows.Clear();
@@ -98,9 +99,9 @@ else
                 query = query.Where(x => x.OccurredAt < upper);
             }
             total = await query.CountAsync();
-            pages = Math.Max(1, (int)Math.Ceiling(total / 25d));
+            pages = PaginationDefaults.PageCount(total, PageSize);
             currentPage = Math.Clamp(RequestedPage ?? 1, 1, pages);
-            rows = await query.OrderByDescending(x => x.OccurredAt).ThenByDescending(x => x.Id).Skip((currentPage-1)*25).Take(25).ToListAsync();
+            rows = await query.OrderByDescending(x => x.OccurredAt).ThenByDescending(x => x.Id).Skip((currentPage-1)*PageSize).Take(PageSize).ToListAsync();
         }
         catch (Exception ex) { Logger.LogError(ex, "Audit viewer query failed"); error = "Unable to load audit history. Verify the database migration and retry."; }
     }
