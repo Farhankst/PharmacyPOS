@@ -15,7 +15,7 @@
 <form method="get" action="/Account/Audit" class="filter-form">
     <input type="hidden" name="tab" value="@Tab" />
     <div><label for="audit-user">Username</label><input id="audit-user" name="q" value="@Query" class="form-control" placeholder="Search username" /></div>
-    <div><label for="audit-module">Module</label><select id="audit-module" name="module" class="form-select"><option value="">All</option>@foreach(var m in new[] {"Account","User","Role","Product"}) { <option value="@m" selected="@(Module == m)">@m</option> }</select></div>
+    <div><label for="audit-module">Module</label><select id="audit-module" name="module" class="form-select"><option value="">All</option>@foreach(var m in new[] {"Account","User","Role","Product","Dashboard","Audit"}) { <option value="@m" selected="@(Module == m)">@m</option> }</select></div>
     <div><label for="audit-outcome">Outcome</label><select id="audit-outcome" name="outcome" class="form-select"><option value="">All</option>@foreach(var o in new[] {"Success","Failed","Locked","Challenge","Denied"}) { <option value="@o" selected="@(Outcome == o)">@o</option> }</select></div>
     <div><label for="audit-from">From (BD Time)</label><input id="audit-from" name="from" type="date" value="@From" class="form-control" /></div>
     <div><label for="audit-to">To (BD Time)</label><input id="audit-to" name="to" type="date" value="@To" class="form-control" /></div>
@@ -40,8 +40,12 @@ else
                     <p><strong>User agent:</strong> @row.UserAgent</p>
                     <p><strong>Trace ID:</strong> @row.TraceId</p>
                     <p>@row.Detail</p>
-                    @if(row.OldValues != null) { <strong>Before</strong><pre>@Pretty(row.OldValues)</pre> }
-                    @if(row.NewValues != null) { <strong>After</strong><pre>@Pretty(row.NewValues)</pre> }
+                    @if (Tab == "activity" && row.Category == "Change")
+                    {
+                        <a href="@($"/Account/Audit?tab=changes&eventId={row.Id}")">View related audit record</a>
+                    }
+                    @if(Tab == "changes" && row.OldValues != null) { <strong>Before</strong><pre>@Pretty(row.OldValues)</pre> }
+                    @if(Tab == "changes" && row.NewValues != null) { <strong>After</strong><pre>@Pretty(row.NewValues)</pre> }
                 </div></details></td>
             </tr>
         }
@@ -54,6 +58,7 @@ else
     </div>
 }
 @code {
+    [SupplyParameterFromQuery(Name="eventId")] public long? EventId { get; set; }
     [SupplyParameterFromQuery(Name="tab")] public string? SelectedTab { get; set; }
     [SupplyParameterFromQuery(Name="q")] public string? Query { get; set; }
     [SupplyParameterFromQuery(Name="module")] public string? Module { get; set; }
@@ -76,6 +81,9 @@ else
             var query = Db.Database.SqlQueryRaw<AuditEventRow>("SELECT Id, OccurredAt, Category, Module, Action, Outcome, ActorUserId, ActorUserName, EntityId, OldValues, NewValues, Detail, IpAddress, UserAgent, TraceId, Source FROM dbo.AuditEvents");
             if (Tab == "login") query = query.Where(x => x.Category == "Authentication" && (x.Action == "Login" || x.Action == "Logout"));
             if (Tab == "changes") query = query.Where(x => x.Category == "Change");
+            if (Tab == "activity") query = query.Where(x => x.Category == "Activity" || x.Category == "Change" ||
+                (x.Category == "Authentication" && x.Action == "AccessDenied"));
+            if (Tab == "changes" && EventId.HasValue) query = query.Where(x => x.Id == EventId.Value);
             if (!string.IsNullOrWhiteSpace(Query)) query = query.Where(x => x.ActorUserName != null && x.ActorUserName.Contains(Query));
             if (!string.IsNullOrWhiteSpace(Module)) query = query.Where(x => x.Module == Module);
             if (!string.IsNullOrWhiteSpace(Outcome)) query = query.Where(x => x.Outcome == Outcome);

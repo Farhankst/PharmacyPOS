@@ -9,7 +9,7 @@ namespace PharmacyPOS.Web.Security;
 // Interactive Server calls stay server-side; do not forward cookies through a loopback HttpClient.
 // Each operation gets a fresh scope and rechecks the live user, security stamp and role.
 public sealed class AuthorizedProductService(
-    AuthenticationStateProvider authenticationState, IServiceScopeFactory scopeFactory)
+    AuthenticationStateProvider authenticationState, IServiceScopeFactory scopeFactory, AuditWriter audit)
 {
     private async Task<T> ExecuteAsync<T>(string permission, Func<IServiceProvider, System.Security.Claims.ClaimsPrincipal, Task<T>> action)
     {
@@ -20,7 +20,11 @@ public sealed class AuthorizedProductService(
         await using var scope = scopeFactory.CreateAsyncScope();
         var authorization = scope.ServiceProvider.GetRequiredService<IAuthorizationService>();
         if (!(await authorization.AuthorizeAsync(principal, permission)).Succeeded)
+        {
+            await audit.ActivityAsync(AuditActor.From(principal, source: "Blazor"),
+                "Product", "AccessDenied", detail: permission, outcome: "Denied");
             throw new UnauthorizedAccessException();
+        }
 
         return await action(scope.ServiceProvider, principal);
     }

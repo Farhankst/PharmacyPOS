@@ -112,11 +112,19 @@ app.UseAuthentication();
 app.Use(async (context, next) =>
 {
     await next(context);
+    var audit = context.RequestServices.GetRequiredService<AuditWriter>();
+    var actor = AuditActor.From(context.User, context);
     if (context.Request.Path.StartsWithSegments("/api") &&
         (context.Response.StatusCode == 401 || context.Response.StatusCode == 403))
-        await context.RequestServices.GetRequiredService<AuditWriter>().SecurityAsync(
-            AuditActor.From(context.User, context, "API"), "AccessDenied", "Denied",
-            context.Request.Method + " " + context.Request.Path);
+        await audit.SecurityAsync(AuditActor.From(context.User, context, "API"),
+            "AccessDenied", "Denied", "Protected API request rejected");
+
+    // Static account pages are excluded from interactive routing. Only log their GET requests.
+    // Interactive workspace page visits are logged after render by ActivityPageTracker.
+    if (HttpMethods.IsGet(context.Request.Method) && context.Response.StatusCode == 200 &&
+        context.Request.Path.StartsWithSegments("/Account") &&
+        ActivityPageCatalog.Find(context.Request.Path.Value) is { } page)
+        await audit.ActivityAsync(actor, page.Module, "PageView", detail: page.Description);
 });
 app.UseAuthorization();
 app.UseAntiforgery();

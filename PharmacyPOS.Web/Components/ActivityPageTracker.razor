@@ -1,0 +1,34 @@
+@inject AuthenticationStateProvider Authentication
+@inject NavigationManager Navigation
+@inject AuditWriter Audit
+@inject Microsoft.AspNetCore.Authorization.IAuthorizationService Authorization
+@using System.Reflection
+
+@code {
+    [Parameter, EditorRequired] public RouteData RouteData { get; set; } = default!;
+    private string? lastPath;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // OnAfterRenderAsync does not execute during prerendering.
+        var path = new Uri(Navigation.Uri).AbsolutePath;
+        if (string.Equals(lastPath, path, StringComparison.OrdinalIgnoreCase)) return;
+        lastPath = path;
+        if (path.StartsWith("/Account", StringComparison.OrdinalIgnoreCase)) return;
+        if (ActivityPageCatalog.Find(path) is not { } page) return;
+
+        var principal = (await Authentication.GetAuthenticationStateAsync()).User;
+        if (principal.Identity?.IsAuthenticated != true) return;
+        var requirements = RouteData.PageType.GetCustomAttributes(true)
+            .OfType<Microsoft.AspNetCore.Authorization.IAuthorizeData>().ToArray();
+        foreach (var requirement in requirements)
+        {
+            if (!string.IsNullOrEmpty(requirement.Policy) &&
+                !(await Authorization.AuthorizeAsync(principal, requirement.Policy)).Succeeded) return;
+            if (!string.IsNullOrEmpty(requirement.Roles) &&
+                !requirement.Roles.Split(',').Any(role => principal.IsInRole(role.Trim()))) return;
+        }
+        await Audit.ActivityAsync(AuditActor.From(principal, source: "Blazor"),
+            page.Module, "PageView", detail: page.Description);
+    }
+}

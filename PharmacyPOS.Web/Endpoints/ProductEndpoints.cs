@@ -13,23 +13,27 @@ public static class ProductEndpoints
             .WithTags("Products").RequireAuthorization(AccessPolicies.ProductRead);
 
         // Get All Products
-        group.MapGet("/", async (IProductService service) =>
+        group.MapGet("/", async (IProductService service, HttpContext context, AuditWriter audit) =>
         {
             var products = await service.GetAllAsync();
 
+            await audit.ActivityAsync(AuditActor.From(context.User, context, "API"),
+                "Product", "ViewList", detail: "Product list retrieved");
             return Results.Ok(products);
         });
 
         // Get Product By Id
         group.MapGet("/{id:int}", async (
             int id,
-            IProductService service) =>
+            IProductService service, HttpContext context, AuditWriter audit) =>
         {
             var product = await service.GetByIdAsync(id);
 
             if (product == null)
                 return Results.NotFound();
 
+            await audit.ActivityAsync(AuditActor.From(context.User, context, "API"),
+                "Product", "ViewRecord", id.ToString(), "Product record retrieved");
             return Results.Ok(product);
         });
 

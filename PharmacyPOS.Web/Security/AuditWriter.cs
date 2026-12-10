@@ -47,6 +47,22 @@ public sealed class AuditWriter(IServiceScopeFactory scopes, ILogger<AuditWriter
             logger.LogError(ex, "Security audit persistence failed for {Action}/{Outcome}", action, outcome);
         }
     }
+    public async Task ActivityAsync(AuditActor actor, string module, string action,
+        string? entityId = null, string? detail = null, string outcome = "Success")
+    {
+        if (string.IsNullOrEmpty(actor.UserId)) return;
+        try
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            await AppendAsync(scope.ServiceProvider.GetRequiredService<ApplicationDbContext>(),
+                actor, "Activity", module, action, outcome, entityId, detail: detail);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Activity audit persistence failed for {Module}/{Action}", module, action);
+        }
+    }
+
     public static object UserState(ApplicationUser user, IEnumerable<string> roles) => new
     {
         user.UserName, user.FullName, user.PhoneNumber,
