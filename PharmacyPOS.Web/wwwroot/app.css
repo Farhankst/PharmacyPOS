@@ -113,3 +113,68 @@ h1:focus {
 
 /* Read-only security event explorer */
 .audit-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.audit-tab{padding:9px 14px;border:1px solid var(--line);border-radius:8px;background:white;color:var(--ink);font-weight:600}.audit-tab.active{background:var(--teal);border-color:var(--teal);color:white}.audit-filter{margin-bottom:18px}.audit-filter form{display:flex;align-items:end;gap:12px;flex-wrap:wrap}.audit-filter form>div{flex:1 1 145px;min-width:0}.audit-filter label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}.audit-filter .form-control,.audit-filter .form-select{min-height:40px;font-size:13px}.audit-table{min-width:850px}.audit-table td{font-size:13px;vertical-align:top}.audit-success,.audit-other{display:inline-block;padding:3px 8px;border-radius:5px;font-weight:650;font-size:12px}.audit-success{background:#e0f4ef;color:#076b62}.audit-other{background:#fff0df;color:#92400e}.audit-detail{min-width:220px;max-width:400px;overflow-wrap:anywhere}.audit-detail p{margin:6px 0;font-size:12px}.audit-detail pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f7f9;padding:10px;border-radius:6px;font-size:12px}.audit-pagination{display:flex;gap:8px;margin-top:15px}
+
+/* Shared workspace UI standards — keep the approved guest login card isolated. */
+.app-shell {
+    --ui-font: "Segoe UI", system-ui, -apple-system, sans-serif;
+    --ui-page-title:22px; --ui-section-title:18px; --ui-body:14px;
+    --ui-label:13px; --ui-subtitle:13px; --ui-control:40px;
+    --ui-radius:10px; --ui-gap:16px;
+    font-family:var(--ui-font); font-size:var(--ui-body); line-height:1.5;
+}
+.app-shell .workspace-content h1 {font-size:var(--ui-page-title);font-weight:700;letter-spacing:-.35px;line-height:1.3}
+.app-shell .workspace-content h2,.app-shell .workspace-content h3 {font-size:var(--ui-section-title);font-weight:600;letter-spacing:-.15px}
+.app-shell .workspace-content .welcome-banner h2 {font-size:24px;font-weight:700}
+.app-shell .list-page-heading,.app-shell .dashboard-heading {margin-bottom:18px;gap:var(--ui-gap)}
+.app-shell .list-page-heading h1,.app-shell .dashboard-heading h1 {margin:0 0 4px}
+.app-shell .list-page-heading p,.app-shell .dashboard-heading p,.app-shell .panel-heading p {font-size:var(--ui-subtitle);font-weight:400;line-height:1.5;margin:0}
+.app-shell .side-nav a {font-size:14px;font-weight:500}
+.app-shell .nav-caption {font-size:11px;font-weight:700;letter-spacing:.09em}
+.app-shell .workspace-footer {font-size:12px}
+.app-shell .btn {font-size:13px;font-weight:600;min-height:40px;padding:8px 14px;border-radius:7px;gap:6px;line-height:1.4;white-space:nowrap}
+.app-shell .btn-sm {min-height:32px;padding:5px 11px;font-size:13px}
+.app-shell .form-control,.app-shell .form-select {font-size:14px;height:var(--ui-control);min-height:var(--ui-control);padding:8px 11px;border-radius:7px}
+.app-shell textarea.form-control {height:auto;min-height:88px}
+.app-shell .workspace-content label {font-size:var(--ui-label);font-weight:600;color:#42566a}
+.app-shell .standard-form .mb-3>label,.app-shell .filter-form label {display:block;margin-bottom:5px}
+.app-shell .workspace-content .form-check label {margin:0}
+.app-shell .validation-message,.app-shell .validation-errors {font-size:13px}
+.app-shell .surface-panel,.app-shell .stat-card,.app-shell .list-table-card {border-radius:var(--ui-radius)}
+.app-shell .table {font-size:14px;line-height:1.5}
+.app-shell .table th {font-size:13px;font-weight:600;background:#f7fafb;color:#526576;padding:12px 14px}
+.app-shell .table td {font-size:14px;font-weight:400;padding:10px 14px;height:52px;vertical-align:middle}
+.app-shell .list-table-card {overflow-x:auto}
+.app-shell .list-table-card .table {margin:0;width:100%;border:0;border-collapse:collapse}
+.app-shell .list-table-card tbody tr:last-child td {border-bottom:0}
+.app-shell .standard-list-table {min-width:520px}
+.app-shell .audit-table {min-width:850px}
+.app-shell .permission-table {min-width:360px}
+.app-shell .page-actions,.app-shell .form-actions {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.app-shell .standard-form {max-width:820px;width:100%;padding:24px;margin-bottom:16px}
+.app-shell .standard-form .mb-3 {margin-bottom:16px}
+.app-shell .form-actions {margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.app-shell .danger-panel {border-color:#efb5b5}
+.app-shell .list-filter {padding:18px;margin-bottom:18px}
+.app-shell .filter-form {display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;max-width:none}
+.app-shell .filter-form>div {flex:1 1 145px;min-width:0}
+.app-shell .filter-form>.filter-search {flex:1 1 300px;max-width:520px}
+.app-shell .list-count {font-size:13px;color:var(--muted);margin-bottom:12px}
+.app-shell .list-pagination {display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:16px;color:var(--muted);font-size:13px}
+.app-shell .status-pill,.app-shell .audit-success,.app-shell .audit-other {display:inline-block;padding:3px 9px;font-size:12px;font-weight:600;border-radius:5px;line-height:1.5}
+.app-shell .status-positive {background:#e0f4ef;color:#076b62}
+.app-shell .status-neutral {background:#e9eef2;color:#526576}
+.app-shell .status-warning {background:#fff0df;color:#92400e}
+.app-shell .audit-tab {font-size:13px;font-weight:600;min-height:40px;display:inline-flex;align-items:center}
+.app-shell .account-settings-grid {display:grid;grid-template-columns:230px minmax(0,1fr);gap:16px;align-items:start}
+.app-shell .account-nav {padding:12px}
+.app-shell .account-nav .nav {margin:0}
+.app-shell .account-nav .nav-link {font-size:14px;color:var(--ink);border-radius:7px}
+.app-shell .account-nav .nav-link.active {background:#e0f4ef;color:#076b62;font-weight:600}
+.app-shell .account-settings-content form {max-width:640px}
+.app-shell .account-settings-content .row>[class*="col-"] {min-width:0}
+@media(max-width:760px){
+    .app-shell .account-settings-grid {grid-template-columns:1fr}
+    .app-shell .standard-form,.app-shell .list-filter {padding:16px}
+    .app-shell .list-page-heading {align-items:flex-start}
+    .app-shell .filter-form>.filter-search {max-width:none}
+}

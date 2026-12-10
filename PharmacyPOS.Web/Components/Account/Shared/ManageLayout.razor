@@ -1,17 +1,8 @@
 ﻿@inherits LayoutComponentBase
 @layout PharmacyPOS.Web.Components.Layout.MainLayout
 
-<h1>Manage your account</h1>
-
-<div>
-    <h2>Change your account settings</h2>
-    <hr />
-    <div class="row">
-        <div class="col-lg-3">
-            <ManageNavMenu />
-        </div>
-        <div class="col-lg-9">
-            @Body
-        </div>
-    </div>
+<div class="list-page-heading"><div><h1>My Account</h1><p class="muted">Manage your profile and account security.</p></div></div>
+<div class="account-settings-grid">
+    <aside class="surface-panel account-nav"><ManageNavMenu /></aside>
+    <section class="surface-panel account-settings-content">@Body</section>
 </div>

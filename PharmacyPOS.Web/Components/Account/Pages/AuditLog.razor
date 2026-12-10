@@ -11,8 +11,8 @@
     <a class="@TabClass("activity")" href="/Account/Audit?tab=activity">User Activity</a>
     <a class="@TabClass("changes")" href="/Account/Audit?tab=changes">Audit Trail</a>
 </div>
-<section class="surface-panel audit-filter">
-<form method="get" action="/Account/Audit">
+<section class="surface-panel list-filter audit-filter">
+<form method="get" action="/Account/Audit" class="filter-form">
     <input type="hidden" name="tab" value="@Tab" />
     <div><label for="audit-user">Username</label><input id="audit-user" name="q" value="@Query" class="form-control" placeholder="Search username" /></div>
     <div><label for="audit-module">Module</label><select id="audit-module" name="module" class="form-select"><option value="">All</option>@foreach(var m in new[] {"Account","User","Role","Product"}) { <option value="@m" selected="@(Module == m)">@m</option> }</select></div>
@@ -24,9 +24,9 @@
 @if (error != null) { <div class="alert alert-danger" role="alert">@error</div> }
 else
 {
-    <p class="muted">@total event(s) · Page @currentPage of @pages</p>
+    <p class="list-count">@total event(s) · Page @currentPage of @pages</p>
     <div class="list-table-card table-responsive">
-        <table class="table audit-table"><thead><tr><th>Time (UTC)</th><th>Actor / attempted ID</th><th>Module</th><th>Action</th><th>Outcome</th><th>Source</th><th>Details</th></tr></thead>
+        <table class="table standard-list-table audit-table"><thead><tr><th>Time (UTC)</th><th>Actor / attempted ID</th><th>Module</th><th>Action</th><th>Outcome</th><th>Source</th><th>Details</th></tr></thead>
         <tbody>
         @foreach (var row in rows)
         {
@@ -48,7 +48,7 @@ else
         @if(rows.Count == 0) { <tr><td colspan="7" class="text-center muted">No matching events.</td></tr> }
         </tbody></table>
     </div>
-    <div class="audit-pagination">
+    <div class="list-pagination">
         @if(currentPage > 1) { <a class="btn btn-outline-secondary" href="@PageLink(currentPage-1)">Previous</a> }
         @if(currentPage < pages) { <a class="btn btn-outline-secondary" href="@PageLink(currentPage+1)">Next</a> }
     </div>

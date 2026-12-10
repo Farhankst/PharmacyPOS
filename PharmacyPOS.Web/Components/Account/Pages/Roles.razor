@@ -4,20 +4,20 @@
 @using Microsoft.EntityFrameworkCore
 @inject RoleManager<IdentityRole> RoleManager
 <PageTitle>Roles &amp; Permissions</PageTitle>
-<h1>Roles &amp; Permissions</h1>
-<a class="btn btn-primary mb-3" href="/Account/Roles/Create">Create Role</a>
-<table class="table table-bordered">
-<thead><tr><th>Role</th><th>Product Permissions</th><th>Action</th></tr></thead>
+<div class="list-page-heading"><div><h1>Roles &amp; Permissions</h1><p class="muted">Manage roles and module access permissions.</p></div><a class="btn btn-primary" href="/Account/Roles/Create">+ Create Role</a></div>
+<div class="list-table-card table-responsive"><table class="table standard-list-table">
+<thead><tr><th>Role</th><th>Product Permissions</th><th class="text-end">Action</th></tr></thead>
 <tbody>
 @foreach (var row in rows)
 {
-    <tr><td>@row.Name</td><td>@row.Permissions</td><td>
-    @if (row.Protected) { <span>Protected</span> }
+    <tr><td>@row.Name</td><td>@row.Permissions</td><td class="text-end">
+    @if (row.Protected) { <span class="status-pill status-neutral">Protected</span> }
     else { <a class="btn btn-sm btn-outline-primary" href="@($"/Account/Roles/Edit/{row.Id}")">Manage</a> }
     </td></tr>
 }
+@if (rows.Count == 0) { <tr><td colspan="3" class="text-center muted empty-state">No roles found.</td></tr> }
 </tbody>
-</table>
+</table></div>
 @code {
     private readonly List<RoleRow> rows = new();
     protected override async Task OnInitializedAsync()

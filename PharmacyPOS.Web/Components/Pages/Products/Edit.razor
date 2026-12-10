@@ -7,7 +7,8 @@
 @inject AuthorizedProductService ProductApi
 @inject NavigationManager Navigation
 
-<h3>Edit Product</h3>
+<PageTitle>Edit Product | PharmacyPOS</PageTitle>
+<div class="list-page-heading"><div><h1>Edit Product</h1><p class="muted">Update an existing product in the catalog.</p></div><a class="btn btn-outline-secondary" href="/products">Back to List</a></div>
 
 @if (loading)
 {
@@ -25,7 +26,7 @@ else
         <div class="alert alert-danger" role="alert">@error</div>
     }
 
-    <fieldset disabled="@saving">
+    <section class="surface-panel standard-form"><fieldset disabled="@saving">
         <div class="mb-3">
             <label for="product-code">Product Code</label>
             <input id="product-code" class="form-control" @bind="model.Code" />
@@ -40,11 +41,11 @@ else
                    class="form-control" @bind="model.UnitPrice" />
         </div>
 
-        <button class="btn btn-primary" @onclick="Save" disabled="@saving">
+        <div class="form-actions"><button class="btn btn-primary" @onclick="Save" disabled="@saving">
             @(saving ? "Saving..." : "Update")
         </button>
-        <button class="btn btn-secondary" @onclick="Cancel" disabled="@saving">Cancel</button>
-    </fieldset>
+        <button class="btn btn-secondary" @onclick="Cancel" disabled="@saving">Cancel</button></div>
+    </fieldset></section>
 }
 
 @code {

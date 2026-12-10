@@ -11,12 +11,12 @@
 @inject ILogger<EditUser> Logger
 
 <PageTitle>Manage User</PageTitle>
-<h1>Manage User</h1>
+<div class="list-page-heading"><div><h1>Manage User</h1><p class="muted">Update staff information, account status and access.</p></div><a class="btn btn-outline-secondary" href="/Account/Users">Back to List</a></div>
 @if (error != null) { <div class="alert alert-danger" role="alert">@error</div> }
 @if (target != null)
 {
     <p>@target.UserName</p>
-    <EditForm Model="Input" method="post" FormName="edit-staff" OnValidSubmit="Save">
+    <EditForm class="surface-panel standard-form" Model="Input" method="post" FormName="edit-staff" OnValidSubmit="Save">
         <DataAnnotationsValidator /><ValidationSummary />
         <div class="mb-3"><label for="username">Username</label><InputText id="username" class="form-control" @bind-Value="Input!.UserName" /></div>
         <div class="mb-3"><label for="full-name">Full Name</label><InputText id="full-name" class="form-control" @bind-Value="Input!.FullName" /></div>
@@ -27,8 +27,8 @@
         </InputSelect></div>
         <div class="form-check mb-3"><InputCheckbox id="disabled" class="form-check-input" @bind-Value="Input!.Disabled" /><label for="disabled">Disable account</label></div>
         <div class="mb-3"><label for="password">New password (optional)</label><InputText id="password" type="password" autocomplete="new-password" class="form-control" @bind-Value="Input!.NewPassword" /></div>
-        <button class="btn btn-primary" type="submit">Save changes</button>
-        <a class="btn btn-secondary" href="/Account/Users">Cancel</a>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Save changes</button>
+        <a class="btn btn-secondary" href="/Account/Users">Cancel</a></div>
     </EditForm>
 }
 else { <a href="/Account/Users">Back to users</a> }

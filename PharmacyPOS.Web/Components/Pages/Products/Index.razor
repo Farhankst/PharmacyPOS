@@ -25,7 +25,7 @@ else if (products == null)
 else
 {
     <div class="list-table-card table-responsive">
-    <table class="table product-list-table">
+    <table class="table standard-list-table product-list-table">
 
         <thead>
             <tr>
@@ -43,7 +43,7 @@ else
                     <td>@item.Code</td>
                     <td>@item.Name</td>
                     <td class="text-end">@item.UnitPrice.ToString("N2")</td>
-                    <td class="text-end"><AuthorizeView Policy="@AccessPolicies.ProductEdit"><a class="btn btn-primary btn-sm" href="@($"/products/edit/{item.Id}")">Edit</a></AuthorizeView></td>
+                    <td class="text-end"><AuthorizeView Policy="@AccessPolicies.ProductEdit"><a class="btn btn-outline-primary btn-sm" href="@($"/products/edit/{item.Id}")">Edit</a></AuthorizeView></td>
                 </tr>
             }
         </tbody>

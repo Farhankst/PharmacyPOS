@@ -5,29 +5,31 @@
 @using PharmacyPOS.Web.Data
 @inject UserManager<ApplicationUser> UserManager
 <PageTitle>User Management</PageTitle>
-<h1>User Management</h1>
-<a class="btn btn-primary mb-3" href="/Account/Users/Create">Create User</a>
-<a class="btn btn-outline-secondary mb-3" href="/Account/Roles">Roles &amp; Permissions</a>
-<form method="get" action="/Account/Users" class="mb-3 d-flex gap-2">
-    <input name="q" value="@Query" class="form-control" placeholder="Search username, name or mobile" />
-    <button class="btn btn-outline-primary" type="submit">Search</button>
+<div class="list-page-heading"><div><h1>User Management</h1><p class="muted">Manage staff accounts and assigned roles.</p></div><div class="page-actions"><a class="btn btn-outline-secondary" href="/Account/Roles">Roles &amp; Permissions</a><a class="btn btn-primary" href="/Account/Users/Create">+ Create User</a></div></div>
+<section class="surface-panel list-filter"><form method="get" action="/Account/Users" class="filter-form">
+    <div class="filter-search"><label for="user-search">Search users</label>
+    <input id="user-search" name="q" value="@Query" class="form-control" placeholder="Search username, name or mobile" /></div>
+    <button class="btn btn-primary" type="submit">Search</button>
     <a href="/Account/Users" class="btn btn-outline-secondary">Clear</a>
-</form>
-<p>@total user(s)</p>
-<table class="table table-bordered">
-    <thead><tr><th>Username</th><th>Full Name</th><th>Mobile</th><th>Roles</th><th>Status</th><th>Action</th></tr></thead>
+</form></section>
+<p class="list-count">@total user(s)</p>
+<div class="list-table-card table-responsive"><table class="table standard-list-table">
+    <thead><tr><th>Username</th><th>Full Name</th><th>Mobile</th><th>Roles</th><th>Status</th><th class="text-end">Action</th></tr></thead>
     <tbody>
         @foreach (var row in rows)
         {
-            <tr><td>@row.UserName</td><td>@row.FullName</td><td>@row.Phone</td><td>@row.Roles</td><td>@row.Status</td>
-                <td>@if (!row.Admin) { <a class="btn btn-sm btn-outline-primary" href="@($"/Account/Users/Edit/{row.Id}")">Manage</a> }
-                    else { <span>Protected</span> }</td></tr>
+            <tr><td>@row.UserName</td><td>@row.FullName</td><td>@row.Phone</td><td>@row.Roles</td><td><span class="status-pill @(row.Status == "Active" ? "status-positive" : row.Status == "Disabled" ? "status-neutral" : "status-warning")">@row.Status</span></td>
+                <td class="text-end">@if (!row.Admin) { <a class="btn btn-sm btn-outline-primary" href="@($"/Account/Users/Edit/{row.Id}")">Manage</a> }
+                    else { <span class="status-pill status-neutral">Protected</span> }</td></tr>
         }
+        @if (rows.Count == 0) { <tr><td colspan="6" class="text-center muted empty-state">No matching users.</td></tr> }
     </tbody>
-</table>
+</table></div>
+<div class="list-pagination">
 @if (currentPage > 1) { <a class="btn btn-outline-secondary" href="@PageLink(currentPage-1)">Previous</a> }
 <span class="mx-2">Page @currentPage of @pages</span>
 @if (currentPage < pages) { <a class="btn btn-outline-secondary" href="@PageLink(currentPage+1)">Next</a> }
+</div>
 @code {
     [SupplyParameterFromQuery(Name = "q")] public string? Query { get; set; }
     [SupplyParameterFromQuery(Name = "page")] public int? RequestedPage { get; set; }

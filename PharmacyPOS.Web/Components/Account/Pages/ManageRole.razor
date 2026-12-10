@@ -11,24 +11,24 @@
 @inject ApplicationDbContext Db
 @inject NavigationManager Navigation
 <PageTitle>Manage Role</PageTitle>
-<h1>@(Id == null ? "Create Role" : "Manage Role")</h1>
+<div class="list-page-heading"><div><h1>@(Id == null ? "Create Role" : "Manage Role")</h1><p class="muted">Configure role details and module permissions.</p></div><a class="btn btn-outline-secondary" href="/Account/Roles">Back to List</a></div>
 @if (error != null) { <div class="alert alert-danger">@error</div> }
 @if (allowed && Input != null)
 {
-    <EditForm Model="Input" FormName="manage-role" method="post" OnValidSubmit="Save">
+    <EditForm class="surface-panel standard-form" Model="Input" FormName="manage-role" method="post" OnValidSubmit="Save">
         <DataAnnotationsValidator /><ValidationSummary />
         <div class="mb-3"><label for="name">Role Name</label><InputText id="name" class="form-control" @bind-Value="Input.Name" /></div>
-        <table class="table table-bordered">
+        <div class="list-table-card table-responsive"><table class="table permission-table">
             <thead><tr><th>Module</th><th>View</th><th>Create</th><th>Edit</th></tr></thead>
             <tbody><tr><td>Product</td><td><InputCheckbox @bind-Value="Input.View" /></td><td><InputCheckbox @bind-Value="Input.Create" /></td><td><InputCheckbox @bind-Value="Input.Edit" /></td></tr></tbody>
-        </table>
+        </table></div>
         <p>View permission is required for Create and Edit. Admin-only account and role administration cannot be delegated.</p>
-        <button type="submit" class="btn btn-primary">Save</button>
+        <div class="form-actions"><button type="submit" class="btn btn-primary">Save</button>
         <a href="/Account/Roles" class="btn btn-secondary">Cancel</a>
     </EditForm>
     @if (Id != null)
     {
-        <EditForm Model="DeleteInput" FormName="delete-role" method="post" OnValidSubmit="Delete">
+        <EditForm class="surface-panel standard-form danger-panel" Model="DeleteInput" FormName="delete-role" method="post" OnValidSubmit="Delete">
             <div class="form-check mt-3"><InputCheckbox id="confirm-delete" class="form-check-input" @bind-Value="DeleteInput.Confirm" /><label for="confirm-delete">Confirm deletion of this unused role</label></div>
             <button class="btn btn-outline-danger mt-2" type="submit">Delete Role</button>
         </EditForm>
