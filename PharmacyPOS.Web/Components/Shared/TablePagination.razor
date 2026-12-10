@@ -2,45 +2,37 @@
 
 <div class="table-footer common-pagination">
     <span class="pagination-count" aria-live="polite">Showing @FirstRecord–@LastRecord of @TotalCount records</span>
-    <div class="pagination-controls">
+    <label class="pagination-size">Rows:
         @if (PageUrl != null)
         {
-            <div class="pagination-size">
-                <span>Rows:</span>
-                <details class="pagination-size-menu">
-                    <summary aria-label="Rows per page">@Size <span aria-hidden="true">⌄</span></summary>
-                    <div class="pagination-size-options">
-                        @foreach (var option in PaginationDefaults.Sizes)
-                        {
-                            <a href="@PageUrl(1, option)" aria-current="@(option == Size ? "true" : null)" class="@(option == Size ? "selected" : "")">@option</a>
-                        }
-                    </div>
-                </details>
-            </div>
+            <select class="form-select" aria-label="Rows per page" data-pagination-url-select="true">
+                @foreach (var option in PaginationDefaults.Sizes)
+                {
+                    <option value="@PageUrl(1, option)" selected="@(option == Size)">@option</option>
+                }
+            </select>
         }
         else
         {
-            <label class="pagination-size">Rows:
-                <select class="form-select" aria-label="Rows per page" value="@Size" @onchange="ChangeSize">
-                    @foreach (var option in PaginationDefaults.Sizes)
-                    {
-                        <option value="@option">@option</option>
-                    }
-                </select>
-            </label>
+            <select class="form-select" aria-label="Rows per page" value="@Size" @onchange="ChangeSize">
+                @foreach (var option in PaginationDefaults.Sizes)
+                {
+                    <option value="@option">@option</option>
+                }
+            </select>
         }
-        <nav class="pagination-buttons" aria-label="Table pagination">
+    </label>
+    <nav class="pagination-buttons" aria-label="Table pagination">
             @foreach (var item in LeadingButtons)
             {
                 @NavigationButton(item.Label, item.Symbol, item.Target, Page <= 1)
             }
-            <span class="page-indicator" aria-live="polite">Page @Page of @Pages</span>
+            <span class="page-indicator" aria-live="polite">@Page of @Pages</span>
             @foreach (var item in TrailingButtons)
             {
                 @NavigationButton(item.Label, item.Symbol, item.Target, Page >= Pages)
             }
-        </nav>
-    </div>
+    </nav>
 </div>
 
 @code {
@@ -65,13 +57,15 @@
     private RenderFragment NavigationButton(string label, string symbol, int target, bool disabled) => @<text>
         @if (PageUrl != null && !disabled)
         {
-            <a class="btn btn-outline-secondary btn-sm pagination-button" href="@PageUrl(target, Size)" title="@label" aria-label="@label">@symbol</a>
+            <a class="btn btn-outline-secondary btn-sm pagination-button" href="@PageUrl(target, Size)" title="@label" aria-label="@label">@Arrow(symbol)</a>
         }
         else
         {
-            <button class="btn btn-outline-secondary btn-sm pagination-button" type="button" disabled="@disabled" title="@label" aria-label="@label" @onclick="() => PageChanged.InvokeAsync(target)">@symbol</button>
+            <button class="btn btn-outline-secondary btn-sm pagination-button" type="button" disabled="@disabled" title="@label" aria-label="@label" @onclick="() => PageChanged.InvokeAsync(target)">@Arrow(symbol)</button>
         }
     </text>;
+
+    private RenderFragment Arrow(string symbol) => @<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="@(symbol switch { "«" => "m11 6-6 6 6 6m7-12-6 6 6 6", "‹" => "m15 6-6 6 6 6", "›" => "m9 6 6 6-6 6", _ => "m6 6 6 6-6 6m7-12 6 6-6 6" })" /></svg>;
 
     private Task ChangeSize(ChangeEventArgs args) =>
         PageSizeChanged.InvokeAsync(PaginationDefaults.NormalizeSize(int.TryParse(args.Value?.ToString(), out var size) ? size : null));

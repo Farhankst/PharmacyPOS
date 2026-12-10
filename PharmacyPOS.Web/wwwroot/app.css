@@ -280,20 +280,35 @@ h1:focus {
     .app-shell .workspace-footer{padding:12px}
 }
 
-/* Single shared pagination footer for all list tables. */
-.app-shell .common-pagination{font-size:13px;gap:12px;padding:12px 14px}
-.app-shell .pagination-count{color:var(--muted);font-variant-numeric:tabular-nums}
-.app-shell .pagination-controls,.app-shell .pagination-buttons,.app-shell .pagination-size{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.app-shell .pagination-controls{gap:14px;margin-left:auto}
-.app-shell .pagination-size{font-size:12px;color:var(--muted);font-weight:400}
-.app-shell .pagination-size .form-select{width:70px;height:32px;min-height:32px;font-size:12px;padding:4px 8px}
-.app-shell .pagination-size-menu{position:relative}
-.app-shell .pagination-size-menu summary{list-style:none;cursor:pointer;border:1px solid var(--line);border-radius:7px;padding:6px 10px;background:white;min-width:58px;display:flex;justify-content:space-between;gap:8px;color:var(--ink)}
-.app-shell .pagination-size-menu summary::-webkit-details-marker{display:none}
-.app-shell .pagination-size-options{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:5px;margin-top:5px;border:1px solid var(--line);border-radius:7px;background:white}
-.app-shell .pagination-size-options a{padding:5px 8px;border-radius:4px;text-align:center;color:var(--ink)}
-.app-shell .pagination-size-options a.selected,.app-shell .pagination-size-options a:hover{background:#e0f4ef;color:#076b62;text-decoration:none}
-.app-shell .pagination-button{width:32px;min-width:32px;height:32px;min-height:32px;padding:0;font-size:20px;line-height:1;font-weight:500}
-.app-shell .pagination-button:disabled{background:#f7f9fa;color:#9aa6af;opacity:1;border-color:#e6ebef;cursor:default}
-.app-shell .common-pagination .page-indicator{white-space:nowrap;font-variant-numeric:tabular-nums}
-@media(max-width:760px){.app-shell .common-pagination{align-items:flex-start}.app-shell .pagination-controls{margin-left:0;justify-content:flex-start}}
+/* Shared pagination: count left, rows centered, navigation right. */
+.app-shell .table-footer.common-pagination{
+    display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+    align-items:center;gap:12px;padding:12px 14px;min-height:62px;
+    font-size:13px;background:#fff;
+}
+.app-shell .common-pagination .pagination-count{justify-self:start;color:var(--muted);font-variant-numeric:tabular-nums}
+.app-shell .common-pagination .pagination-size{
+    display:flex;align-items:center;justify-self:center;gap:8px;
+    flex-wrap:nowrap;white-space:nowrap;font-size:13px;color:var(--muted);font-weight:400;margin:0
+}
+.app-shell .common-pagination .pagination-size .form-select{
+    display:flex;align-items:center;justify-content:space-between;gap:6px;
+    width:60px;min-width:60px;height:30px;min-height:30px;padding:4px 10px;
+    border:1px solid #dce5eb;border-radius:999px;background:#fff;color:var(--ink);
+    font:400 13px/1.2 "Segoe UI",system-ui,sans-serif;cursor:pointer;appearance:auto
+}
+.app-shell .common-pagination .pagination-buttons{display:flex;align-items:center;justify-self:end;justify-content:flex-end;gap:5px;flex-wrap:nowrap;white-space:nowrap}
+.app-shell .common-pagination .pagination-button{
+    display:inline-flex;align-items:center;justify-content:center;width:43px;min-width:43px;
+    height:30px;min-height:30px;padding:0;border-radius:999px;border:1px solid #dce5eb;
+    background:white;color:var(--ink);line-height:1
+}
+.app-shell .common-pagination .pagination-button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.app-shell .common-pagination .pagination-button:disabled{background:#fafbfc;color:#9aa6af;opacity:1;border-color:#edf0f2;cursor:default}
+.app-shell .common-pagination .page-indicator{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:6px 9px;border-radius:6px;background:#e0f4ef;color:#076b62;font-size:13px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:950px){
+    .app-shell .table-footer.common-pagination{grid-template-columns:1fr auto;row-gap:10px}
+    .app-shell .common-pagination .pagination-count{grid-column:1;grid-row:1}
+    .app-shell .common-pagination .pagination-size{grid-column:2;grid-row:1;justify-self:end}
+    .app-shell .common-pagination .pagination-buttons{grid-column:1/-1;grid-row:2;justify-self:center}
+}
