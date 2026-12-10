@@ -4,6 +4,7 @@ namespace PharmacyPOS.Web.Security;
 public sealed class AuditEventRow
 {
     public long Id { get; set; }
+    [System.ComponentModel.DataAnnotations.Schema.Column(TypeName = "datetime")]
     public DateTime OccurredAt { get; set; }
     public string Category { get; set; } = "";
     public string Module { get; set; } = "";
