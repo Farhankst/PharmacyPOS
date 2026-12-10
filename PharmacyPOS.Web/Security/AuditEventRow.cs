@@ -4,7 +4,7 @@ namespace PharmacyPOS.Web.Security;
 public sealed class AuditEventRow
 {
     public long Id { get; set; }
-    public DateTimeOffset OccurredAt { get; set; }
+    public DateTime OccurredAt { get; set; }
     public string Category { get; set; } = "";
     public string Module { get; set; } = "";
     public string Action { get; set; } = "";

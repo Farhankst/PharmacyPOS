@@ -7,13 +7,13 @@ public static class BangladeshTime
 {
     public static readonly TimeSpan Offset = TimeSpan.FromHours(6);
 
-    public static DateTimeOffset Now => DateTimeOffset.UtcNow.ToOffset(Offset);
+    public static DateTime Now => DateTimeOffset.UtcNow.ToOffset(Offset).DateTime;
 
     public static DateTimeOffset FromUtc(DateTimeOffset instant) => instant.ToOffset(Offset);
 
-    public static string Format(DateTimeOffset instant) =>
-        FromUtc(instant).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+    public static string Format(DateTime localTime) =>
+        localTime.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture);
 
-    public static DateTimeOffset StartOfDay(DateOnly date) =>
-        new DateTimeOffset(date.ToDateTime(TimeOnly.MinValue), Offset);
+    public static DateTime StartOfDay(DateOnly date) =>
+        date.ToDateTime(TimeOnly.MinValue);
 }
