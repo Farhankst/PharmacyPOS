@@ -21,14 +21,14 @@ public sealed class AuditWriter(IServiceScopeFactory scopes, ILogger<AuditWriter
         string action, string outcome, string? entityId = null, object? before = null, object? after = null,
         string? detail = null)
     {
-        var utc = DateTimeOffset.UtcNow;
+        var occurredAt = BangladeshTime.Now;
         var oldJson = before == null ? null : JsonSerializer.Serialize(before);
         var newJson = after == null ? null : JsonSerializer.Serialize(after);
         await db.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO dbo.AuditEvents
-            (OccurredUtc, Category, Module, Action, Outcome, ActorUserId, ActorUserName, EntityId,
+            (OccurredAt, Category, Module, Action, Outcome, ActorUserId, ActorUserName, EntityId,
              OldValues, NewValues, Detail, IpAddress, UserAgent, TraceId, Source)
-            VALUES ({utc}, {category}, {module}, {action}, {outcome}, {Limit(actor.UserId,450)},
+            VALUES ({occurredAt}, {category}, {module}, {action}, {outcome}, {Limit(actor.UserId,450)},
             {Limit(actor.UserName,256)}, {Limit(entityId,450)}, {oldJson}, {newJson}, {Limit(detail,500)},
             {Limit(actor.IpAddress,64)}, {Limit(actor.UserAgent,512)}, {Limit(actor.TraceId,128)}, {Limit(actor.Source,32)})
             """);

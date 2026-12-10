@@ -31,7 +31,7 @@ else
         @foreach (var row in rows)
         {
             <tr>
-                <td>@BangladeshTime.Format(row.OccurredUtc)</td><td>@(row.ActorUserName ?? "Unknown")</td><td>@row.Module</td><td>@row.Action</td>
+                <td>@BangladeshTime.Format(row.OccurredAt)</td><td>@(row.ActorUserName ?? "Unknown")</td><td>@row.Module</td><td>@row.Action</td>
                 <td><span class="@(row.Outcome == "Success" ? "audit-success" : "audit-other")">@row.Outcome</span></td><td>@row.Source</td>
                 <td><details><summary>View details</summary><div class="audit-detail">
                     <p><strong>Event ID:</strong> @row.Id · <strong>Record:</strong> @row.EntityId</p>
@@ -73,7 +73,7 @@ else
         error = null; rows.Clear();
         try
         {
-            var query = Db.Database.SqlQueryRaw<AuditEventRow>("SELECT Id, OccurredUtc, Category, Module, Action, Outcome, ActorUserId, ActorUserName, EntityId, OldValues, NewValues, Detail, IpAddress, UserAgent, TraceId, Source FROM dbo.AuditEvents");
+            var query = Db.Database.SqlQueryRaw<AuditEventRow>("SELECT Id, OccurredAt, Category, Module, Action, Outcome, ActorUserId, ActorUserName, EntityId, OldValues, NewValues, Detail, IpAddress, UserAgent, TraceId, Source FROM dbo.AuditEvents");
             if (Tab == "login") query = query.Where(x => x.Category == "Authentication" && (x.Action == "Login" || x.Action == "Logout"));
             if (Tab == "changes") query = query.Where(x => x.Category == "Change");
             if (!string.IsNullOrWhiteSpace(Query)) query = query.Where(x => x.ActorUserName != null && x.ActorUserName.Contains(Query));
@@ -81,18 +81,18 @@ else
             if (!string.IsNullOrWhiteSpace(Outcome)) query = query.Where(x => x.Outcome == Outcome);
             if (DateOnly.TryParseExact(From, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var start))
             {
-                var lower = BangladeshTime.StartOfDayUtc(start);
-                query = query.Where(x => x.OccurredUtc >= lower);
+                var lower = BangladeshTime.StartOfDay(start);
+                query = query.Where(x => x.OccurredAt >= lower);
             }
             if (DateOnly.TryParseExact(To, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var end) && end < DateOnly.MaxValue)
             {
-                var upper = BangladeshTime.StartOfDayUtc(end.AddDays(1));
-                query = query.Where(x => x.OccurredUtc < upper);
+                var upper = BangladeshTime.StartOfDay(end.AddDays(1));
+                query = query.Where(x => x.OccurredAt < upper);
             }
             total = await query.CountAsync();
             pages = Math.Max(1, (int)Math.Ceiling(total / 25d));
             currentPage = Math.Clamp(RequestedPage ?? 1, 1, pages);
-            rows = await query.OrderByDescending(x => x.OccurredUtc).ThenByDescending(x => x.Id).Skip((currentPage-1)*25).Take(25).ToListAsync();
+            rows = await query.OrderByDescending(x => x.OccurredAt).ThenByDescending(x => x.Id).Skip((currentPage-1)*25).Take(25).ToListAsync();
         }
         catch (Exception ex) { Logger.LogError(ex, "Audit viewer query failed"); error = "Unable to load audit history. Verify the database migration and retry."; }
     }
