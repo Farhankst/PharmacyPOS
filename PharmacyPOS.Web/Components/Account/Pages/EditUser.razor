@@ -34,6 +34,7 @@
 else { <a href="/Account/Users">Back to users</a> }
 
 @code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     [Parameter] public string Id { get; set; } = "";
     [SupplyParameterFromForm] private InputModel? Input { get; set; }
     private ApplicationUser? target;
@@ -60,6 +61,7 @@ else { <a href="/Account/Users">Back to users</a> }
         if (target == null || await Users.IsInRoleAsync(target, AppRoles.Admin)) { error = "Protected account."; return; }
         await using var tx = await Db.Database.BeginTransactionAsync();
         var roles = await Users.GetRolesAsync(target);
+        var before = AuditWriter.UserState(target, roles);
         var remove = roles.Where(r => r != Input.Role).ToArray();
         var result = IdentityResult.Success;
         var username = Input.UserName.Trim();
@@ -85,6 +87,9 @@ else { <a href="/Account/Users">Back to users</a> }
         }
         if (result.Succeeded) result = await Users.UpdateSecurityStampAsync(target);
         if (!result.Succeeded) { error = string.Join("; ", result.Errors.Select(e => e.Description)); return; }
+        await AuditWriter.AppendAsync(Db, AuditActor.From(HttpContext.User, HttpContext), "Change", "User", "Update", "Success",
+            target.Id, before, AuditWriter.UserState(target, new[] { Input.Role }),
+            string.IsNullOrEmpty(Input.NewPassword) ? null : "Password reset by administrator");
         await tx.CommitAsync();
         Logger.LogInformation("Staff account {UserId} updated; role {Role}, disabled {Disabled}", target.Id, Input.Role, Input.Disabled);
         Navigation.NavigateTo("/Account/Users");

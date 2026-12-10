@@ -8,6 +8,7 @@
 @inject UserManager<ApplicationUser> UserManager
 @inject SignInManager<ApplicationUser> SignInManager
 @inject ILogger<Login> Logger
+@inject AuditWriter Audit
 @inject NavigationManager NavigationManager
 @inject IdentityRedirectManager RedirectManager
 
@@ -79,7 +80,8 @@
     {
         if (!string.IsNullOrEmpty(Input.Passkey?.Error))
         {
-            errorMessage = $"Error: {Input.Passkey.Error}";
+            await Audit.SecurityAsync(AuditActor.From(HttpContext.User, HttpContext) with { UserId = null, UserName = Input.UserName }, "Login", "Failed", "Passkey error");
+            errorMessage = "Error: Passkey authentication failed.";
             return;
         }
 
@@ -99,6 +101,10 @@
 
             result = await SignInManager.PasswordSignInAsync(Input.UserName.Trim(), Input.Password, Input.RememberMe, lockoutOnFailure: true);
         }
+
+        if (!result.Succeeded)
+            await Audit.SecurityAsync(AuditActor.From(HttpContext.User, HttpContext) with { UserId = null, UserName = Input.UserName },
+                "Login", result.RequiresTwoFactor ? "Challenge" : result.IsLockedOut ? "Locked" : "Failed", "Attempted username; not verified");
 
         if (result.Succeeded)
         {

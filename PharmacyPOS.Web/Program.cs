@@ -65,6 +65,18 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
     options.ExpireTimeSpan = TimeSpan.FromHours(8);
     options.SlidingExpiration = true;
+    options.Events.OnSigningIn = async context =>
+    {
+        var path = context.HttpContext.Request.Path;
+        if (context.Principal != null &&
+            (path == "/Account/Login" || path == "/Account/LoginWith2fa" || path == "/Account/LoginWithRecoveryCode"))
+        {
+            var method = path == "/Account/LoginWith2fa" ? "Authenticator" :
+                path == "/Account/LoginWithRecoveryCode" ? "Recovery code" : "Password or passkey";
+            await context.HttpContext.RequestServices.GetRequiredService<AuditWriter>()
+                .SecurityAsync(AuditActor.From(context.Principal, context.HttpContext), "Login", "Success", method);
+        }
+    };
 });
 builder.Services.AddAuthorization(options =>
 {
@@ -77,6 +89,8 @@ builder.Services.AddSingleton<IAuthorizationHandler, PermissionAuthorization>();
 builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<AuthorizedProductService>();
 builder.Services.AddScoped<DashboardService>();
+builder.Services.AddScoped<AuditedProductOperations>();
+builder.Services.AddSingleton<AuditWriter>();
 
 var app = builder.Build();
 
@@ -95,6 +109,15 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseAuthentication();
+app.Use(async (context, next) =>
+{
+    await next(context);
+    if (context.Request.Path.StartsWithSegments("/api") &&
+        (context.Response.StatusCode == 401 || context.Response.StatusCode == 403))
+        await context.RequestServices.GetRequiredService<AuditWriter>().SecurityAsync(
+            AuditActor.From(context.User, context, "API"), "AccessDenied", "Denied",
+            context.Request.Method + " " + context.Request.Path);
+});
 app.UseAuthorization();
 app.UseAntiforgery();
 

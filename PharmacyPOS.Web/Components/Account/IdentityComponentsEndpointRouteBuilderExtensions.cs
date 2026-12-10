@@ -8,6 +8,7 @@ using Microsoft.Extensions.Primitives;
 using PharmacyPOS.Web.Components.Account.Pages;
 using PharmacyPOS.Web.Components.Account.Pages.Manage;
 using PharmacyPOS.Web.Data;
+using PharmacyPOS.Web.Security;
 using System.Security.Claims;
 using System.Text.Json;
 
@@ -43,12 +44,16 @@ namespace Microsoft.AspNetCore.Routing
 
             accountGroup.MapPost("/Logout", async (
                 ClaimsPrincipal user,
+                HttpContext context,
+                [FromServices] AuditWriter audit,
                 [FromServices] SignInManager<ApplicationUser> signInManager,
                 [FromForm] string returnUrl) =>
             {
+                var actor = AuditActor.From(user, context);
                 await signInManager.SignOutAsync();
+                await audit.SecurityAsync(actor, "Logout", "Success");
                 return TypedResults.LocalRedirect($"~/{returnUrl}");
-            });
+            }).RequireAuthorization();
 
             accountGroup.MapPost("/PasskeyCreationOptions", async (
                 HttpContext context,

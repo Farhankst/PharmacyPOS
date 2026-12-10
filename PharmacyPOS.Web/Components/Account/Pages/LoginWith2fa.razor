@@ -8,6 +8,7 @@
 @inject UserManager<ApplicationUser> UserManager
 @inject IdentityRedirectManager RedirectManager
 @inject ILogger<LoginWith2fa> Logger
+@inject AuditWriter Audit
 
 <PageTitle>Two-factor authentication</PageTitle>
 
@@ -45,6 +46,7 @@
 </p>
 
 @code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     private string? message;
     private ApplicationUser user = default!;
 
@@ -71,6 +73,10 @@
         var authenticatorCode = Input.TwoFactorCode!.Replace(" ", string.Empty).Replace("-", string.Empty);
         var result = await SignInManager.TwoFactorAuthenticatorSignInAsync(authenticatorCode, RememberMe, Input.RememberMachine);
         var userId = await UserManager.GetUserIdAsync(user);
+
+        if (!result.Succeeded)
+            await Audit.SecurityAsync(AuditActor.From(HttpContext.User, HttpContext) with { UserId = user.Id, UserName = user.UserName },
+                "Login", result.IsLockedOut ? "Locked" : "Failed", "Authenticator");
 
         if (result.Succeeded)
         {

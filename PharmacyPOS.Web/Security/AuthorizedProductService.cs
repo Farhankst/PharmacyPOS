@@ -11,7 +11,7 @@ namespace PharmacyPOS.Web.Security;
 public sealed class AuthorizedProductService(
     AuthenticationStateProvider authenticationState, IServiceScopeFactory scopeFactory)
 {
-    private async Task<T> ExecuteAsync<T>(string permission, Func<IProductService, Task<T>> action)
+    private async Task<T> ExecuteAsync<T>(string permission, Func<IServiceProvider, System.Security.Claims.ClaimsPrincipal, Task<T>> action)
     {
         var principal = (await authenticationState.GetAuthenticationStateAsync()).User;
         if (principal.Identity?.IsAuthenticated != true)
@@ -22,11 +22,11 @@ public sealed class AuthorizedProductService(
         if (!(await authorization.AuthorizeAsync(principal, permission)).Succeeded)
             throw new UnauthorizedAccessException();
 
-        return await action(scope.ServiceProvider.GetRequiredService<IProductService>());
+        return await action(scope.ServiceProvider, principal);
     }
 
-    public Task<List<ProductDto>> GetAllAsync() => ExecuteAsync(AccessPolicies.ProductRead, s => s.GetAllAsync());
-    public Task<ProductDto?> GetByIdAsync(int id) => ExecuteAsync(AccessPolicies.ProductRead, s => s.GetByIdAsync(id));
-    public Task<ProductDto> CreateAsync(CreateProductDto model) => ExecuteAsync(AccessPolicies.ProductCreate, s => s.CreateAsync(model));
-    public Task<ProductDto?> UpdateAsync(int id, CreateProductDto model) => ExecuteAsync(AccessPolicies.ProductEdit, s => s.UpdateAsync(id, model));
+    public Task<List<ProductDto>> GetAllAsync() => ExecuteAsync(AccessPolicies.ProductRead, (s, _) => s.GetRequiredService<IProductService>().GetAllAsync());
+    public Task<ProductDto?> GetByIdAsync(int id) => ExecuteAsync(AccessPolicies.ProductRead, (s, _) => s.GetRequiredService<IProductService>().GetByIdAsync(id));
+    public Task<ProductDto> CreateAsync(CreateProductDto model) => ExecuteAsync(AccessPolicies.ProductCreate, (s, principal) => s.GetRequiredService<AuditedProductOperations>().CreateAsync(model, AuditActor.From(principal, source: "Blazor")));
+    public Task<ProductDto?> UpdateAsync(int id, CreateProductDto model) => ExecuteAsync(AccessPolicies.ProductEdit, (s, principal) => s.GetRequiredService<AuditedProductOperations>().UpdateAsync(id, model, AuditActor.From(principal, source: "Blazor")));
 }

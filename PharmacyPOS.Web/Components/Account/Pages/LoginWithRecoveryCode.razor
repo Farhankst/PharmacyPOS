@@ -8,6 +8,7 @@
 @inject UserManager<ApplicationUser> UserManager
 @inject IdentityRedirectManager RedirectManager
 @inject ILogger<LoginWithRecoveryCode> Logger
+@inject AuditWriter Audit
 
 <PageTitle>Recovery code verification</PageTitle>
 
@@ -34,6 +35,7 @@
 </div>
 
 @code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     private string? message;
     private ApplicationUser user = default!;
 
@@ -59,6 +61,10 @@
         var result = await SignInManager.TwoFactorRecoveryCodeSignInAsync(recoveryCode);
 
         var userId = await UserManager.GetUserIdAsync(user);
+
+        if (!result.Succeeded)
+            await Audit.SecurityAsync(AuditActor.From(HttpContext.User, HttpContext) with { UserId = user.Id, UserName = user.UserName },
+                "Login", result.IsLockedOut ? "Locked" : "Failed", "Recovery code");
 
         if (result.Succeeded)
         {

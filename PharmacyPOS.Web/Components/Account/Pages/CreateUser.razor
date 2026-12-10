@@ -28,6 +28,7 @@
 </EditForm>
 
 @code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     [SupplyParameterFromForm] private InputModel Input { get; set; } = default!;
     protected override async Task OnInitializedAsync() { Input ??= new(); await LoadRoles(); }
     private string? error;
@@ -44,6 +45,8 @@
         var result = await Users.CreateAsync(user, Input.Password);
         if (result.Succeeded) result = await Users.AddToRoleAsync(user, Input.Role);
         if (!result.Succeeded) { error = string.Join("; ", result.Errors.Select(e => e.Description)); return; }
+        await AuditWriter.AppendAsync(Db, AuditActor.From(HttpContext.User, HttpContext), "Change", "User", "Create", "Success",
+            user.Id, after: AuditWriter.UserState(user, new[] { Input.Role }));
         await tx.CommitAsync();
         Logger.LogInformation("Staff account {UserId} created with role {Role}", user.Id, Input.Role);
         Navigation.NavigateTo("/Account/Users");

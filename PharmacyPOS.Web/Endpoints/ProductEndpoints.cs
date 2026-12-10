@@ -37,11 +37,12 @@ public static class ProductEndpoints
         group.MapPut("/{id:int}", async (
             int id,
             CreateProductDto model,
-            IProductService service) =>
+            HttpContext context,
+            AuditedProductOperations service) =>
         {
             try
             {
-                var product = await service.UpdateAsync(id, model);
+                var product = await service.UpdateAsync(id, model, AuditActor.From(context.User, context, "API"));
                 return product == null ? Results.NotFound() : Results.Ok(product);
             }
             catch (ArgumentException ex)
@@ -57,9 +58,10 @@ public static class ProductEndpoints
         // Create Product
         group.MapPost("/", async (
             CreateProductDto model,
-            IProductService service) =>
+            HttpContext context,
+            AuditedProductOperations service) =>
         {
-            var product = await service.CreateAsync(model);
+            var product = await service.CreateAsync(model, AuditActor.From(context.User, context, "API"));
 
             return Results.Created(
                 $"/api/products/{product.Id}",

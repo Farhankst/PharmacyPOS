@@ -35,6 +35,7 @@
     }
 }
 @code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     [Parameter] public string? Id { get; set; }
     [SupplyParameterFromForm(FormName = "manage-role")] private RoleInput? Input { get; set; }
     [SupplyParameterFromForm(FormName = "delete-role")] private DeleteModel DeleteInput { get; set; } = default!;
@@ -62,6 +63,8 @@
         await using var tx = await Db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
         var role = Id == null ? new IdentityRole(name) : await RoleManager.FindByIdAsync(Id);
         if (role == null || role.NormalizedName == "ADMIN") { error = "Role not found or protected."; return; }
+        object? before = Id == null ? null : new { role.Name, Permissions = (await RoleManager.GetClaimsAsync(role))
+            .Where(c => c.Type == AccessPolicies.ClaimType).Select(c => c.Value).OrderBy(x => x).ToArray() };
         var members = Id == null ? new List<ApplicationUser>() : (await UserManager.GetUsersInRoleAsync(role.Name!)).ToList();
         var result = Id == null ? await RoleManager.CreateAsync(role) : await RoleManager.SetRoleNameAsync(role, name);
         if (result.Succeeded && Id != null) result = await RoleManager.UpdateAsync(role);
@@ -86,6 +89,8 @@
             result = await UserManager.UpdateSecurityStampAsync(user);
             if (!result.Succeeded) { Show(result); return; }
         }
+        await AuditWriter.AppendAsync(Db, AuditActor.From(HttpContext.User, HttpContext), "Change", "Role", Id == null ? "Create" : "Update", "Success",
+            role.Id, before, new { role.Name, Permissions = desired.OrderBy(x => x).ToArray() });
         await tx.CommitAsync();
         Navigation.NavigateTo("/Account/Roles");
     }
@@ -96,8 +101,11 @@
         var role = await RoleManager.FindByIdAsync(Id);
         if (role == null || role.NormalizedName == "ADMIN") { error = "Role not found or protected."; return; }
         if ((await UserManager.GetUsersInRoleAsync(role.Name!)).Count != 0) { error = "Reassign users before deleting this role."; return; }
+        var before = new { role.Name, Permissions = (await RoleManager.GetClaimsAsync(role))
+            .Where(c => c.Type == AccessPolicies.ClaimType).Select(c => c.Value).OrderBy(x => x).ToArray() };
         var result = await RoleManager.DeleteAsync(role);
         if (!result.Succeeded) { Show(result); return; }
+        await AuditWriter.AppendAsync(Db, AuditActor.From(HttpContext.User, HttpContext), "Change", "Role", "Delete", "Success", role.Id, before);
         await tx.CommitAsync();
         Navigation.NavigateTo("/Account/Roles");
     }
