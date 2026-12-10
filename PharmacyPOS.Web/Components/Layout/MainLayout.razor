@@ -1,4 +1,6 @@
 @inherits LayoutComponentBase
+@implements IDisposable
+@inject NavigationManager Navigation
 
 <AuthorizeView Context="session">
     <Authorized>
@@ -27,7 +29,7 @@
             <label for="nav-toggle" class="nav-backdrop" aria-hidden="true"></label>
             <div class="app-workspace">
                 <header class="topbar">
-                    <div class="topbar-left"><label for="nav-toggle" class="nav-trigger" title="Toggle navigation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></label><span class="workspace-label">Workspace</span></div>
+                    <div class="topbar-left"><label for="nav-toggle" class="nav-trigger" title="Toggle navigation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></label><nav class="workspace-breadcrumb" aria-label="Breadcrumb"><span>@Breadcrumb.Group</span><span class="breadcrumb-chevron" aria-hidden="true">›</span><strong aria-current="page">@Breadcrumb.Page</strong></nav></div>
                     <details class="profile-menu">
                         <summary><span class="avatar">@Initial(session.User.Identity?.Name)</span><span class="profile-name">@session.User.Identity?.Name<small>@(session.User.IsInRole(AppRoles.Admin) ? "Administrator" : "Staff")</small></span><span class="profile-chevron">⌄</span></summary>
                         <div class="profile-popover">
@@ -42,7 +44,7 @@
                     </details>
                 </header>
                 <main class="workspace-content">@Body</main>
-                <footer class="workspace-footer"><span>© @DateTime.Now.Year PharmacyPOS</span><span>Pharmacy management workspace</span></footer>
+                <footer class="workspace-footer"><span>© @BangladeshTime.Now.Year PharmacyPOS</span><span>Pharmacy Management System</span></footer>
             </div>
         </div>
     </Authorized>
@@ -53,5 +55,39 @@
 <div id="blazor-error-ui" data-nosnippet>An unexpected error occurred. <a href="." class="reload">Reload</a><span class="dismiss">🗙</span></div>
 
 @code {
+    private (string Group, string Page) Breadcrumb
+    {
+        get
+        {
+            var path = new Uri(Navigation.Uri).AbsolutePath.Trim('/').ToLowerInvariant();
+            return path switch
+            {
+                "" => ("Workspace", "Dashboard"),
+                "products" => ("Master Data", "Product List"),
+                "products/create" => ("Master Data", "Create Product"),
+                "account/users" => ("Administration", "User Management"),
+                "account/users/create" => ("Administration", "Create User"),
+                "account/roles" => ("Administration", "Roles & Permissions"),
+                "account/roles/create" => ("Administration", "Create Role"),
+                "account/audit" => ("Administration", "Security & Audit"),
+                "account/manage" => ("Preferences", "My Account"),
+                "account/manage/changepassword" => ("My Account", "Change Password"),
+                "account/manage/email" => ("My Account", "Email"),
+                "account/manage/twofactorauthentication" => ("My Account", "Two-factor Authentication"),
+                "account/manage/passkeys" => ("My Account", "Passkeys"),
+                "account/manage/personaldata" => ("My Account", "Personal Data"),
+                _ when path.StartsWith("products/edit/") => ("Master Data", "Edit Product"),
+                _ when path.StartsWith("account/users/edit/") => ("Administration", "Manage User"),
+                _ when path.StartsWith("account/roles/edit/") => ("Administration", "Manage Role"),
+                _ when path.StartsWith("account/manage/") => ("Preferences", "Account Settings"),
+                _ => ("Workspace", "PharmacyPOS")
+            };
+        }
+    }
+
+    protected override void OnInitialized() => Navigation.LocationChanged += LocationChanged;
+    private void LocationChanged(object? sender, LocationChangedEventArgs args) => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() => Navigation.LocationChanged -= LocationChanged;
+
     private static string Initial(string? name) => string.IsNullOrWhiteSpace(name) ? "U" : name.Trim()[0].ToString().ToUpperInvariant();
 }

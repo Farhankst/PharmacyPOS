@@ -4,7 +4,7 @@
 @inject DashboardService DashboardData
 <PageTitle>Dashboard | PharmacyPOS</PageTitle>
 
-<div class="dashboard-heading"><div><span class="eyebrow">OVERVIEW</span><h1>Dashboard</h1><p class="muted">Your pharmacy workspace at a glance.</p></div><span class="date-chip">@DateTime.Now.ToString("ddd, dd MMM yyyy")</span></div>
+<div class="dashboard-heading surface-panel dashboard-intro"><div><span class="eyebrow">OVERVIEW</span><h1>Dashboard</h1><p class="muted">Your pharmacy workspace at a glance.</p></div><span class="date-chip">@BangladeshTime.Now.ToString("ddd, dd MMM yyyy")</span></div>
 <div class="welcome-banner">
     <div><span class="eyebrow">YOUR DAILY WORKSPACE</span><h2>Welcome to PharmacyPOS</h2><p>Manage product information, staff access and your pharmacy operations from one place.</p></div>
     <svg viewBox="0 0 160 115" aria-hidden="true"><rect x="35" y="17" width="90" height="90" rx="22" fill="#ffffff" opacity=".12"/><path d="M72 34h16v20h20v16H88v20H72V70H52V54h20z" fill="#fff" opacity=".9"/><circle cx="133" cy="21" r="9" fill="#99f6e4" opacity=".55"/><circle cx="24" cy="90" r="6" fill="#99f6e4" opacity=".6"/></svg>
@@ -43,7 +43,7 @@ else if (data != null)
         }
         <section class="surface-panel"><div class="panel-heading"><div><h2>Quick actions</h2><p>Frequently used tasks</p></div></div>
             <div class="quick-actions">
-                <AuthorizeView Policy="@AccessPolicies.ProductCreate"><a href="/products/create"><span class="action-symbol">+</span><span><strong>Create product</strong><small>Add to the catalog</small></span><span class="action-arrow">›</span></a></AuthorizeView>
+                <AuthorizeView Policy="@AccessPolicies.ProductCreate"><a href="/products?create=true"><span class="action-symbol">+</span><span><strong>Create product</strong><small>Add to the catalog</small></span><span class="action-arrow">›</span></a></AuthorizeView>
                 <AuthorizeView Policy="@AccessPolicies.ProductRead"><a href="/products"><span class="action-symbol">▦</span><span><strong>Browse products</strong><small>View product information</small></span><span class="action-arrow">›</span></a></AuthorizeView>
                 <AuthorizeView Roles="@AppRoles.Admin"><a href="/Account/Users/Create"><span class="action-symbol">+</span><span><strong>Create user</strong><small>Provision a staff account</small></span><span class="action-arrow">›</span></a><a href="/Account/Roles"><span class="action-symbol">◇</span><span><strong>Manage roles</strong><small>Configure access permissions</small></span><span class="action-arrow">›</span></a></AuthorizeView>
                 <a href="/Account/Manage"><span class="action-symbol">♙</span><span><strong>My account</strong><small>Manage your profile</small></span><span class="action-arrow">›</span></a>

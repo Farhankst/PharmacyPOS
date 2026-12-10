@@ -1,0 +1,42 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<dialog class="workspace-dialog" aria-labelledby="workspace-dialog-title" @ref="dialog">
+    <header class="dialog-heading">
+        <h2 id="workspace-dialog-title">@Title</h2>
+        <button type="button" class="dialog-close" aria-label="Close dialog" disabled="@Busy" @onclick="Close">×</button>
+    </header>
+    @ChildContent
+</dialog>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    private ElementReference dialog;
+    private IJSObjectReference? module;
+    private DotNetObjectReference<WorkspaceDialog>? callback;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/workspace-dialog.js");
+        callback = DotNetObjectReference.Create(this);
+        await module.InvokeVoidAsync("openDialog", dialog, callback);
+    }
+
+    [JSInvokable]
+    public Task RequestClose() => InvokeAsync(Close);
+    private Task Close() => Busy ? Task.CompletedTask : OnClose.InvokeAsync();
+
+    public async ValueTask DisposeAsync()
+    {
+        if (module != null)
+        {
+            try { await module.InvokeVoidAsync("closeDialog", dialog); await module.DisposeAsync(); }
+            catch (JSDisconnectedException) { }
+        }
+        callback?.Dispose();
+    }
+}

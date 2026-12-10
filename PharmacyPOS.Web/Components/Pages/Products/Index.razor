@@ -1,79 +1,184 @@
-﻿@page "/products"
+@page "/products"
 @attribute [Authorize(Policy = AccessPolicies.ProductRead)]
-
 @using PharmacyPOS.Application.DTOs.Products
-
-
+@using PharmacyPOS.Web.Components.Shared
 @inject AuthorizedProductService ProductApi
+@inject ILogger<Index> Logger
+@inject AuthenticationStateProvider Authentication
+@inject Microsoft.AspNetCore.Authorization.IAuthorizationService Authorization
 
 <PageTitle>Products | PharmacyPOS</PageTitle>
-<div class="list-page-heading">
-    <div><h1>Product List</h1><p class="muted">Manage your pharmacy product catalog.</p></div>
-    <AuthorizeView Policy="@AccessPolicies.ProductCreate">
-        <a class="btn btn-primary" href="/products/create"><span aria-hidden="true">+</span> Create Product</a>
-    </AuthorizeView>
-</div>
-
-@if (error != null)
-{
-    <div class="alert alert-danger" role="alert">@error</div>
-}
-else if (products == null)
-{
-    <p>Loading Products...</p>
-}
-else
-{
-    <div class="list-table-card table-responsive">
-    <table class="table standard-list-table product-list-table">
-
-        <thead>
-            <tr>
-                <th>Code</th>
-                <th>Name</th>
-                <th class="text-end">Unit Price</th>
-                <th class="text-end">Action</th>
-            </tr>
-        </thead>
-
-        <tbody>
-            @foreach (var item in products)
-            {
-                <tr>
-                    <td>@item.Code</td>
-                    <td>@item.Name</td>
-                    <td class="text-end">@item.UnitPrice.ToString("N2")</td>
-                    <td class="text-end"><AuthorizeView Policy="@AccessPolicies.ProductEdit"><a class="btn btn-outline-primary btn-sm" href="@($"/products/edit/{item.Id}")">Edit</a></AuthorizeView></td>
-                </tr>
-            }
-        </tbody>
-
-        @if (products.Count == 0)
-        {
-            <tbody><tr><td colspan="4" class="text-center muted">No products found.</td></tr></tbody>
-        }
-    </table>
+<section class="surface-panel list-intro">
+    <div class="list-page-heading">
+        <div><h1>Product List</h1><p class="muted">Manage your pharmacy product catalog.</p></div>
+        <AuthorizeView Policy="@AccessPolicies.ProductCreate">
+            <button class="btn btn-primary" type="button" @onclick="OpenCreate" disabled="@opening"><span aria-hidden="true">+</span> Create Product</button>
+        </AuthorizeView>
     </div>
+    <form class="filter-form product-filter" @onsubmit="ApplySearch" @onsubmit:preventDefault>
+        <div class="filter-search">
+            <label for="product-search">Search Products</label>
+            <input id="product-search" class="form-control" placeholder="Search by product code or name..." @bind="searchInput" @bind:event="oninput" />
+        </div>
+        <button class="btn btn-primary" type="submit">Search</button>
+        <button class="btn btn-secondary" type="button" @onclick="ClearSearch">Clear</button>
+    </form>
+</section>
+
+@if (success != null) { <div class="alert alert-success" role="status">@success</div> }
+@if (error != null) { <div class="alert alert-danger" role="alert">@error</div> }
+@if (products == null && error == null)
+{
+    <section class="surface-panel" role="status">Loading products...</section>
+}
+else if (products != null)
+{
+    <section class="list-table-card table-responsive">
+        <table class="table standard-list-table product-list-table ambient-product-table">
+            <thead><tr><th>Code</th><th>Product Name</th><th class="text-end">Unit Price</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+            <tbody>
+                @foreach (var item in VisibleProducts)
+                {
+                    <tr @key="item.Id">
+                        <td>@item.Code</td><td><strong class="product-name">@item.Name</strong></td>
+                        <td class="text-end numeric-cell">@item.UnitPrice.ToString("N2")</td>
+                        <td><span class="status-pill status-positive">Active</span></td>
+                        <td class="text-end"><AuthorizeView Policy="@AccessPolicies.ProductEdit"><button type="button" class="btn btn-outline-primary btn-sm" disabled="@opening" @onclick="() => OpenEdit(item.Id)">Edit</button></AuthorizeView></td>
+                    </tr>
+                }
+                @if (FilteredProducts.Count == 0) { <tr><td colspan="5" class="text-center muted empty-state">No matching products found.</td></tr> }
+            </tbody>
+        </table>
+        <div class="table-footer">
+            <span class="muted">@FilteredProducts.Count record(s)</span>
+            <div class="table-pager">
+                <button class="btn btn-outline-secondary btn-sm" type="button" disabled="@(currentPage <= 1)" @onclick="PreviousPage">Previous</button>
+                <span class="page-indicator">Page @currentPage of @PageCount</span>
+                <button class="btn btn-outline-secondary btn-sm" type="button" disabled="@(currentPage >= PageCount)" @onclick="NextPage">Next</button>
+            </div>
+        </div>
+    </section>
+}
+
+@if (modal != null)
+{
+    <WorkspaceDialog Title="@(editingId.HasValue ? "Edit Product" : "Create Product")" Busy="@saving" OnClose="CloseModal">
+        <form @onsubmit="Save" @onsubmit:preventDefault>
+            <div class="dialog-body">
+                <p class="muted">Enter the product information below.</p>
+                @if (modalError != null) { <div class="alert alert-danger" role="alert">@modalError</div> }
+                <fieldset disabled="@saving">
+                    <div class="mb-3"><label for="dialog-product-code">Product Code <span class="required-mark">*</span></label><input id="dialog-product-code" class="form-control" @bind="modal.Code" required placeholder="Enter product code" /></div>
+                    <div class="mb-3"><label for="dialog-product-name">Product Name <span class="required-mark">*</span></label><input id="dialog-product-name" class="form-control" @bind="modal.Name" required placeholder="Enter product name" /></div>
+                    <div><label for="dialog-product-price">Unit Price <span class="required-mark">*</span></label><input id="dialog-product-price" class="form-control" type="number" min="0" step="0.01" required @bind="modal.UnitPrice" /></div>
+                </fieldset>
+            </div>
+            <footer class="dialog-footer">
+                <button type="button" class="btn btn-secondary" disabled="@saving" @onclick="CloseModal">Cancel</button>
+                <button type="submit" class="btn btn-primary" disabled="@saving">@(saving ? "Saving..." : editingId.HasValue ? "Update Product" : "Save Product")</button>
+            </footer>
+        </form>
+    </WorkspaceDialog>
 }
 
 @code {
-
+    private const int PageSize = 25;
     private List<ProductDto>? products;
-    private string? error;
+    private string? error, success, modalError;
+    private string searchInput = "", search = "";
+    private int currentPage = 1;
+    private int? editingId;
+    private CreateProductDto? modal;
+    private bool saving, opening;
 
-    protected override async Task OnInitializedAsync()
+    private List<ProductDto> FilteredProducts => (products ?? new List<ProductDto>())
+        .Where(p => string.IsNullOrWhiteSpace(search) || p.Code.Contains(search, StringComparison.OrdinalIgnoreCase) || p.Name.Contains(search, StringComparison.OrdinalIgnoreCase))
+        .OrderBy(p => p.Code).ThenBy(p => p.Id).ToList();
+    private int PageCount => Math.Max(1, (int)Math.Ceiling(FilteredProducts.Count / (double)PageSize));
+    private IEnumerable<ProductDto> VisibleProducts => FilteredProducts.Skip((currentPage - 1) * PageSize).Take(PageSize);
+
+    [SupplyParameterFromQuery(Name = "create")] public bool? CreateRequested { get; set; }
+    private bool handledCreateRequest;
+    protected override Task OnInitializedAsync() => Reload();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (CreateRequested != true) { handledCreateRequest = false; return; }
+        if (handledCreateRequest) return;
+        handledCreateRequest = true;
+        var principal = (await Authentication.GetAuthenticationStateAsync()).User;
+        if ((await Authorization.AuthorizeAsync(principal, AccessPolicies.ProductCreate)).Succeeded)
+        {
+            OpenCreate();
+            StateHasChanged();
+        }
+    }
+    private async Task Reload()
     {
         try
         {
             products = await ProductApi.GetAllAsync();
+            currentPage = Math.Clamp(currentPage, 1, PageCount);
         }
-        catch (UnauthorizedAccessException)
+        catch (UnauthorizedAccessException) { error = "Your session or permissions have changed. Please sign in again."; }
+        catch (Exception ex) { Logger.LogError(ex, "Product list load failed"); error = "Unable to load products. Please try again."; }
+    }
+    private void ApplySearch() { search = searchInput.Trim(); currentPage = 1; }
+    private void ClearSearch() { searchInput = search = ""; currentPage = 1; }
+    private void PreviousPage() { if (currentPage > 1) currentPage--; }
+    private void NextPage() { if (currentPage < PageCount) currentPage++; }
+
+    private void OpenCreate()
+    {
+        if (opening || saving || modal != null) return;
+        error = success = modalError = null;
+        editingId = null;
+        modal = new();
+    }
+    private async Task OpenEdit(int id)
+    {
+        if (opening || saving || modal != null) return;
+        opening = true;
+        error = success = modalError = null;
+        try
         {
-            error = "Your session or permissions have changed. Please sign in again.";
+            var product = await ProductApi.GetByIdAsync(id);
+            if (product == null) { error = "Product not found."; return; }
+            editingId = id;
+            modal = new CreateProductDto { Code = product.Code, Name = product.Name, UnitPrice = product.UnitPrice };
         }
-        catch (Exception)
+        catch (UnauthorizedAccessException) { error = "Your session or permissions have changed. Please sign in again."; }
+        catch (Exception ex) { Logger.LogError(ex, "Product edit load failed"); error = "Unable to load product."; }
+        finally { opening = false; }
+    }
+    private void CloseModal()
+    {
+        if (saving) return;
+        modal = null; editingId = null; modalError = null;
+    }
+    private async Task Save()
+    {
+        if (saving || modal == null) return;
+        modalError = null;
+        modal.Code = modal.Code?.Trim() ?? "";
+        modal.Name = modal.Name?.Trim() ?? "";
+        if (modal.Code.Length == 0 || modal.Name.Length == 0) { modalError = "Product code and name are required."; return; }
+        if (modal.UnitPrice < 0) { modalError = "Unit price cannot be negative."; return; }
+        saving = true;
+        try
         {
-            error = "Unable to load products. Please try again.";
+            var result = editingId.HasValue
+                ? await ProductApi.UpdateAsync(editingId.Value, modal)
+                : await ProductApi.CreateAsync(modal);
+            if (result == null) { modalError = "Product not found."; return; }
+            success = editingId.HasValue ? "Product updated successfully." : "Product created successfully.";
+            modal = null; editingId = null;
+            await Reload();
         }
+        catch (UnauthorizedAccessException) { modalError = "Your session or permissions have changed. Please sign in again."; }
+        catch (ArgumentException ex) { modalError = ex.Message; }
+        catch (InvalidOperationException ex) { Logger.LogWarning(ex, "Product operation rejected"); modalError = "Unable to save product. Check the product code and try again."; }
+        catch (Exception ex) { Logger.LogError(ex, "Product save failed"); modalError = "Unable to save product. Please try again."; }
+        finally { saving = false; }
     }
 }
