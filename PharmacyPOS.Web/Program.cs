@@ -20,6 +20,10 @@ builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddScoped<IdentityRedirectManager>();
 builder.Services.AddScoped<AuthenticationStateProvider, IdentityRevalidatingAuthenticationStateProvider>();
 
+builder.Services.AddScoped<BusinessAuditContext>();
+builder.Services.AddScoped<CircuitConnectionInfo>();
+builder.Services.AddScoped<Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler, AuditCircuitHandler>();
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddDbContext<ProductDbContext>(options => options.UseSqlServer(connection));
 builder.Services.AddScoped<IApplicationDbContext>(provider => provider.GetRequiredService<ProductDbContext>());
 builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(connection));

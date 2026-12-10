@@ -4,7 +4,7 @@ using System.Text;
 
 namespace PharmacyPOS.Domain.Entities
 {
-    public class Product
+    public class Product : AuditableEntity
     {
         public int Id { get; set; }
 
