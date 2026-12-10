@@ -1,0 +1,104 @@
+@page "/Account/Audit"
+@attribute [Authorize(Roles = AppRoles.Admin)]
+@using Microsoft.EntityFrameworkCore
+@using PharmacyPOS.Web.Data
+@inject ApplicationDbContext Db
+@inject ILogger<AuditLog> Logger
+<PageTitle>Security &amp; Audit | PharmacyPOS</PageTitle>
+<div class="list-page-heading"><div><h1>Security &amp; Audit</h1><p class="muted">Review account events and business changes. All timestamps are UTC.</p></div></div>
+<div class="audit-tabs">
+    <a class="@TabClass("login")" href="/Account/Audit?tab=login">Login History</a>
+    <a class="@TabClass("activity")" href="/Account/Audit?tab=activity">User Activity</a>
+    <a class="@TabClass("changes")" href="/Account/Audit?tab=changes">Audit Trail</a>
+</div>
+<section class="surface-panel audit-filter">
+<form method="get" action="/Account/Audit">
+    <input type="hidden" name="tab" value="@Tab" />
+    <div><label for="audit-user">Username</label><input id="audit-user" name="q" value="@Query" class="form-control" placeholder="Search username" /></div>
+    <div><label for="audit-module">Module</label><select id="audit-module" name="module" class="form-select"><option value="">All</option>@foreach(var m in new[] {"Account","User","Role","Product"}) { <option value="@m" selected="@(Module == m)">@m</option> }</select></div>
+    <div><label for="audit-outcome">Outcome</label><select id="audit-outcome" name="outcome" class="form-select"><option value="">All</option>@foreach(var o in new[] {"Success","Failed","Locked","Challenge","Denied"}) { <option value="@o" selected="@(Outcome == o)">@o</option> }</select></div>
+    <div><label for="audit-from">From (UTC)</label><input id="audit-from" name="from" type="date" value="@From" class="form-control" /></div>
+    <div><label for="audit-to">To (UTC)</label><input id="audit-to" name="to" type="date" value="@To" class="form-control" /></div>
+    <button class="btn btn-primary" type="submit">Filter</button><a class="btn btn-secondary" href="@($"/Account/Audit?tab={Tab}")">Clear</a>
+</form></section>
+@if (error != null) { <div class="alert alert-danger" role="alert">@error</div> }
+else
+{
+    <p class="muted">@total event(s) · Page @currentPage of @pages</p>
+    <div class="list-table-card table-responsive">
+        <table class="table audit-table"><thead><tr><th>Time (UTC)</th><th>Actor / attempted ID</th><th>Module</th><th>Action</th><th>Outcome</th><th>Source</th><th>Details</th></tr></thead>
+        <tbody>
+        @foreach (var row in rows)
+        {
+            <tr>
+                <td>@row.OccurredUtc.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss")</td><td>@(row.ActorUserName ?? "Unknown")</td><td>@row.Module</td><td>@row.Action</td>
+                <td><span class="@(row.Outcome == "Success" ? "audit-success" : "audit-other")">@row.Outcome</span></td><td>@row.Source</td>
+                <td><details><summary>View details</summary><div class="audit-detail">
+                    <p><strong>Event ID:</strong> @row.Id · <strong>Record:</strong> @row.EntityId</p>
+                    <p><strong>User ID:</strong> @row.ActorUserId</p>
+                    <p><strong>IP:</strong> @(row.IpAddress ?? "Unavailable")</p>
+                    <p><strong>User agent:</strong> @row.UserAgent</p>
+                    <p><strong>Trace ID:</strong> @row.TraceId</p>
+                    <p>@row.Detail</p>
+                    @if(row.OldValues != null) { <strong>Before</strong><pre>@Pretty(row.OldValues)</pre> }
+                    @if(row.NewValues != null) { <strong>After</strong><pre>@Pretty(row.NewValues)</pre> }
+                </div></details></td>
+            </tr>
+        }
+        @if(rows.Count == 0) { <tr><td colspan="7" class="text-center muted">No matching events.</td></tr> }
+        </tbody></table>
+    </div>
+    <div class="audit-pagination">
+        @if(currentPage > 1) { <a class="btn btn-outline-secondary" href="@PageLink(currentPage-1)">Previous</a> }
+        @if(currentPage < pages) { <a class="btn btn-outline-secondary" href="@PageLink(currentPage+1)">Next</a> }
+    </div>
+}
+@code {
+    [SupplyParameterFromQuery(Name="tab")] public string? SelectedTab { get; set; }
+    [SupplyParameterFromQuery(Name="q")] public string? Query { get; set; }
+    [SupplyParameterFromQuery(Name="module")] public string? Module { get; set; }
+    [SupplyParameterFromQuery(Name="outcome")] public string? Outcome { get; set; }
+    [SupplyParameterFromQuery(Name="from")] public string? From { get; set; }
+    [SupplyParameterFromQuery(Name="to")] public string? To { get; set; }
+    [SupplyParameterFromQuery(Name="page")] public int? RequestedPage { get; set; }
+    private string Tab => SelectedTab is "login" or "changes" ? SelectedTab : "activity";
+    private string TabClass(string tab) => "audit-tab" + (Tab == tab ? " active" : "");
+    private List<AuditEventRow> rows = new();
+    private int total, currentPage = 1, pages = 1;
+    private string? error;
+    private static string Encode(string? v) => Uri.EscapeDataString(v ?? "");
+    private string PageLink(int n) => $"/Account/Audit?tab={Tab}&q={Encode(Query)}&module={Encode(Module)}&outcome={Encode(Outcome)}&from={Encode(From)}&to={Encode(To)}&page={n}";
+    protected override async Task OnParametersSetAsync()
+    {
+        error = null; rows.Clear();
+        try
+        {
+            var query = Db.Database.SqlQueryRaw<AuditEventRow>("SELECT Id, OccurredUtc, Category, Module, Action, Outcome, ActorUserId, ActorUserName, EntityId, OldValues, NewValues, Detail, IpAddress, UserAgent, TraceId, Source FROM dbo.AuditEvents");
+            if (Tab == "login") query = query.Where(x => x.Category == "Authentication" && (x.Action == "Login" || x.Action == "Logout"));
+            if (Tab == "changes") query = query.Where(x => x.Category == "Change");
+            if (!string.IsNullOrWhiteSpace(Query)) query = query.Where(x => x.ActorUserName != null && x.ActorUserName.Contains(Query));
+            if (!string.IsNullOrWhiteSpace(Module)) query = query.Where(x => x.Module == Module);
+            if (!string.IsNullOrWhiteSpace(Outcome)) query = query.Where(x => x.Outcome == Outcome);
+            if (DateOnly.TryParseExact(From, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var start))
+            {
+                var lower = new DateTimeOffset(start.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+                query = query.Where(x => x.OccurredUtc >= lower);
+            }
+            if (DateOnly.TryParseExact(To, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var end) && end < DateOnly.MaxValue)
+            {
+                var upper = new DateTimeOffset(end.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+                query = query.Where(x => x.OccurredUtc < upper);
+            }
+            total = await query.CountAsync();
+            pages = Math.Max(1, (int)Math.Ceiling(total / 25d));
+            currentPage = Math.Clamp(RequestedPage ?? 1, 1, pages);
+            rows = await query.OrderByDescending(x => x.OccurredUtc).ThenByDescending(x => x.Id).Skip((currentPage-1)*25).Take(25).ToListAsync();
+        }
+        catch (Exception ex) { Logger.LogError(ex, "Audit viewer query failed"); error = "Unable to load audit history. Verify the database migration and retry."; }
+    }
+    private static string Pretty(string json)
+    {
+        try { using var doc = System.Text.Json.JsonDocument.Parse(json); return System.Text.Json.JsonSerializer.Serialize(doc.RootElement, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }); }
+        catch (System.Text.Json.JsonException) { return json; }
+    }
+}
