@@ -5,7 +5,7 @@
 @inject ApplicationDbContext Db
 @inject ILogger<AuditLog> Logger
 <PageTitle>Security &amp; Audit | PharmacyPOS</PageTitle>
-<div class="list-page-heading"><div><h1>Security &amp; Audit</h1><p class="muted">Review account events and business changes. All timestamps are UTC.</p></div></div>
+<div class="list-page-heading"><div><h1>Security &amp; Audit</h1><p class="muted">Review account events and business changes. All timestamps are Bangladesh time (UTC+6).</p></div></div>
 <div class="audit-tabs">
     <a class="@TabClass("login")" href="/Account/Audit?tab=login">Login History</a>
     <a class="@TabClass("activity")" href="/Account/Audit?tab=activity">User Activity</a>
@@ -17,8 +17,8 @@
     <div><label for="audit-user">Username</label><input id="audit-user" name="q" value="@Query" class="form-control" placeholder="Search username" /></div>
     <div><label for="audit-module">Module</label><select id="audit-module" name="module" class="form-select"><option value="">All</option>@foreach(var m in new[] {"Account","User","Role","Product"}) { <option value="@m" selected="@(Module == m)">@m</option> }</select></div>
     <div><label for="audit-outcome">Outcome</label><select id="audit-outcome" name="outcome" class="form-select"><option value="">All</option>@foreach(var o in new[] {"Success","Failed","Locked","Challenge","Denied"}) { <option value="@o" selected="@(Outcome == o)">@o</option> }</select></div>
-    <div><label for="audit-from">From (UTC)</label><input id="audit-from" name="from" type="date" value="@From" class="form-control" /></div>
-    <div><label for="audit-to">To (UTC)</label><input id="audit-to" name="to" type="date" value="@To" class="form-control" /></div>
+    <div><label for="audit-from">From (BD Time)</label><input id="audit-from" name="from" type="date" value="@From" class="form-control" /></div>
+    <div><label for="audit-to">To (BD Time)</label><input id="audit-to" name="to" type="date" value="@To" class="form-control" /></div>
     <button class="btn btn-primary" type="submit">Filter</button><a class="btn btn-secondary" href="@($"/Account/Audit?tab={Tab}")">Clear</a>
 </form></section>
 @if (error != null) { <div class="alert alert-danger" role="alert">@error</div> }
@@ -26,12 +26,12 @@ else
 {
     <p class="list-count">@total event(s) · Page @currentPage of @pages</p>
     <div class="list-table-card table-responsive">
-        <table class="table standard-list-table audit-table"><thead><tr><th>Time (UTC)</th><th>Actor / attempted ID</th><th>Module</th><th>Action</th><th>Outcome</th><th>Source</th><th>Details</th></tr></thead>
+        <table class="table standard-list-table audit-table"><thead><tr><th>Time (BD)</th><th>Actor / attempted ID</th><th>Module</th><th>Action</th><th>Outcome</th><th>Source</th><th>Details</th></tr></thead>
         <tbody>
         @foreach (var row in rows)
         {
             <tr>
-                <td>@row.OccurredUtc.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss")</td><td>@(row.ActorUserName ?? "Unknown")</td><td>@row.Module</td><td>@row.Action</td>
+                <td>@BangladeshTime.Format(row.OccurredUtc)</td><td>@(row.ActorUserName ?? "Unknown")</td><td>@row.Module</td><td>@row.Action</td>
                 <td><span class="@(row.Outcome == "Success" ? "audit-success" : "audit-other")">@row.Outcome</span></td><td>@row.Source</td>
                 <td><details><summary>View details</summary><div class="audit-detail">
                     <p><strong>Event ID:</strong> @row.Id · <strong>Record:</strong> @row.EntityId</p>
@@ -81,12 +81,12 @@ else
             if (!string.IsNullOrWhiteSpace(Outcome)) query = query.Where(x => x.Outcome == Outcome);
             if (DateOnly.TryParseExact(From, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var start))
             {
-                var lower = new DateTimeOffset(start.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+                var lower = BangladeshTime.StartOfDayUtc(start);
                 query = query.Where(x => x.OccurredUtc >= lower);
             }
             if (DateOnly.TryParseExact(To, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var end) && end < DateOnly.MaxValue)
             {
-                var upper = new DateTimeOffset(end.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+                var upper = BangladeshTime.StartOfDayUtc(end.AddDays(1));
                 query = query.Where(x => x.OccurredUtc < upper);
             }
             total = await query.CountAsync();
